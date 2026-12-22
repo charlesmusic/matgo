@@ -90,7 +90,9 @@ function render(){
   for(const [id,q] of [['#oppChar',o],['#meChar',v]]){
     const oc=$(id);if(!oc||!oc.querySelector)continue;
     const ch=charOf(q),im=oc.querySelector('img');oc.hidden=false;
-    if(im.getAttribute('src')!==ch.img){im.src=ch.img;im.alt=ch.n}
+    const src=id==='#meChar'&&ch.back||ch.img;   // 나는 뒷모습, 뒷모습 그림이 없으면 앞모습
+    if(id==='#meChar')oc.classList.toggle('front',!ch.back);
+    if(im.getAttribute('src')!==src){im.src=src;im.alt=ch.n}
     oc.classList.toggle('turn',S.turn===q&&!S.over);
   }
   $('#oppHand').innerHTML=S.hands[o].map(()=>'<div class="card back"></div>').join('');
@@ -416,7 +418,12 @@ function init(){
   let instEvt=null;const ib=$('#mInstall');
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(ib)ib.hidden=false});
   addEventListener('appinstalled',()=>{instEvt=null;if(ib)ib.hidden=true});
-  if(ib)ib.onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;ib.hidden=true};
+  /* 아이패드·아이폰은 설치 창이 없어서 방법을 안내한다 */
+  const ios=/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  if(ib&&ios&&!navigator.standalone&&window.top===window)ib.hidden=false;
+  if(ib)ib.onclick=async()=>{
+    if(ios){panel('<h2>홈 화면에 추가하기</h2><p>사파리의 <b>공유 버튼</b>(네모에서 위로 화살표)을 누르고<br><b>홈 화면에 추가</b>를 고르세요.<br>홈 화면의 맞고 그림으로 열면 주소창 없이 할 수 있어요.</p>',[{t:'알겠어요',v:1}]);return}
+    if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;ib.hidden=true};
   /* fx.js 등 다른 화면도 Game.ctx().names() 로 이름을 읽으므로, 여기서 '컴퓨터'를 고른 상대 이름으로 바꿔 준다 */
   if(typeof Game!=='undefined'&&Game.ctx&&!Game.ctx.__opp){const raw=Game.ctx;Game.ctx=()=>{const c=raw(),n0=c.names;return Object.assign({},c,{names:()=>fixN(n0())})};Game.ctx.__opp=1}
   /* 판 위 '소리' 버튼: 효과음·음성·배경음악을 한꺼번에 끄고, 다시 켜면 끄기 전 상태로 */

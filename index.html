@@ -12,23 +12,30 @@ if(/KAKAOTALK/i.test(navigator.userAgent))location.href='kakaotalk://web/openExt
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="맞고">
 <title>맞고</title>
 <meta name="claude:search" content="화투 일러스트로 두 사람이 치는 고스톱, 맞고 게임입니다. 혼자서 컴퓨터와 대결하거나 한 기기에서 두 사람이 번갈아 칠 수 있습니다. 초록 담요 판 위에 화투패가 놓이고 고·스톱, 쪽, 뻑, 자뻑, 쓰리뻑, 따닥, 폭탄, 흔들기, 총통, 조커, 피박, 광박을 지원합니다. 휴대폰 가로 화면과 PC 화면에 맞춰집니다.">
 <style>
-:root{--side:clamp(150px,20.5vw,300px);--w:min(14.4vh,6.9vw);--fw:min(13vh,6.6vw);--cw:min(11.2vh,5.2vw);--bw:min(5.2vh,1.9vw);--gold:#ffd54f}
+:root{--u:1vh;--side:clamp(150px,20.5vw,380px);--seat:min(calc(var(--u)*33),13.5vw);--w:min(calc(var(--u)*14.4),6.4vw);--fw:min(calc(var(--u)*13),6.6vw);--cw:min(calc(var(--u)*11.2),5.2vw);--bw:min(calc(var(--u)*5.2),1.9vw);--gold:#ffd54f}
+@supports(height:1dvh){:root{--u:1dvh}}   /* 아이패드 사파리: 주소창을 뺀 실제 높이 */
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#2f7a46 0%,#1d5230 60%,#123620 100%);color:#fff;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;background:radial-gradient(ellipse at 50% 45%,#2f7a46 0%,#1d5230 60%,#123620 100%);color:#fff;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{font:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* 판: 왼쪽 = 상대가 먹은 패 / 바닥 / 내가 먹은 패 / 내 손패, 오른쪽 = 상대 캐릭터·점수·돈 */
-#game{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:20fr 34fr 20fr 26fr;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#3b2a1a url(bg.jpg) 42% 58%/cover no-repeat}
-.row{display:flex;align-items:center;gap:1vw;padding:0 .8vw;min-height:0;grid-column:1}
+/* 판: 위 = 상대가 먹은 패 / 바닥, 아래 = 내 뒷모습(왼쪽 구석) + 내가 먹은 패 / 내 손패, 오른쪽 = 상대 캐릭터·점수·돈 */
+#game{position:fixed;inset:0;display:grid;grid-template-columns:var(--seat) minmax(0,1fr) var(--side);grid-template-rows:20fr 34fr 20fr 26fr;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#3b2a1a url(bg.jpg) 42% 58%/cover no-repeat}
+.row{display:flex;align-items:center;gap:1vw;padding:0 .8vw;min-height:0;grid-column:1/3}
+#oppRow{grid-row:1}#midRow{grid-row:2}
+#capRow{grid-area:3/2}
+#meRow{grid-area:4/2;container-type:inline-size}
 #oppRow{background:rgba(20,12,4,.5)}
 #capRow{background:rgba(20,12,4,.5)}
 #meRow{background:rgba(20,12,4,.32)}
 .hand{display:flex;justify-content:center;align-items:center;gap:.45vw;min-width:0}
-.hand.me{flex:1;height:100%}
+.hand.me{flex:1;height:100%;--w:min(calc(var(--u)*14.4),calc((100cqw - 1.4vw - 9*.45vw)/10.05))}
 .hand.me.active{filter:drop-shadow(0 0 6px rgba(255,213,79,.55))}
 .hand.me .card{cursor:pointer;transition:transform .12s}
 .hand.me .card.sel{transform:translateY(-14%)}
@@ -41,15 +48,15 @@ button{font:inherit;cursor:pointer}
 .cg .card{--w:var(--cw)}
 .cg .card+.card{margin-left:calc(var(--st,20px) - var(--cw))}
 .cg.p .card+.card{margin-left:calc(var(--sp,10px) - var(--cw))}
-.cg .cnt{position:absolute;right:calc(var(--cw)*-.26);bottom:-3px;background:#17100a;color:#fff;font-size:clamp(12px,3.5vh,19px);font-weight:800;border-radius:7px;padding:0 .4em;line-height:1.45;z-index:2;white-space:nowrap;border:1px solid #fff5}
+.cg .cnt{position:absolute;right:calc(var(--cw)*-.26);bottom:-3px;background:#17100a;color:#fff;font-size:clamp(12px,min(3.3vh,1.5vw),24px);font-weight:800;border-radius:7px;padding:0 .4em;line-height:1.45;z-index:2;white-space:nowrap;border:1px solid #fff5}
 .cg .cnt i{font-style:normal;color:var(--gold);margin-left:.3em}
 .ph{width:calc(var(--cw)*.72);height:calc(var(--cw)*1.6);border:1px dashed #fff6;border-radius:5px;display:grid;place-items:center;font-size:clamp(12px,3.2vh,17px);color:#fffc}
 
 /* 오른쪽 칸 */
-#side{grid-column:2;grid-row:1/-1;display:flex;flex-direction:column;gap:4px;padding:0 6px 5px 4px;min-height:0;background:linear-gradient(90deg,rgba(20,12,4,.25),rgba(20,12,4,.55))}
+#side{grid-column:3;grid-row:1/-1;display:flex;flex-direction:column;gap:4px;padding:0 6px 5px 4px;min-height:0;background:linear-gradient(90deg,rgba(20,12,4,.25),rgba(20,12,4,.55))}
 #oppStage{flex:1;position:relative;min-height:0;overflow:hidden;margin:0 -6px -4px -4px}
 #side .info{position:relative;z-index:2}
-.info{flex:none;font-size:clamp(12px,3.4vh,19px);background:rgba(28,17,8,.9);border-radius:10px;padding:.15em .5em .2em;line-height:1.25;border:2px solid #8d6b3f;transition:border-color .2s,box-shadow .2s}
+.info{flex:none;font-size:clamp(12px,min(3.4vh,1.6vw),26px);background:rgba(28,17,8,.9);border-radius:10px;padding:.15em .5em .2em;line-height:1.25;border:2px solid #8d6b3f;transition:border-color .2s,box-shadow .2s}
 .info.turn{border-color:var(--gold);box-shadow:0 0 14px rgba(255,213,79,.6)}
 .info .l1{display:flex;align-items:baseline;justify-content:space-between;gap:.3em;white-space:nowrap}
 .info .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis}
@@ -105,8 +112,8 @@ button{font:inherit;cursor:pointer}
 #midRow{gap:1.6vw}
 #pileBox{flex:none;display:flex;flex-direction:column;align-items:center;gap:.6vh}
 #pileBox .card{--w:var(--fw);box-shadow:2px 2px 0 #7f0000,4px 4px 0 #5a0000,6px 8px 10px rgba(0,0,0,.55)}
-#pileN{font-size:clamp(11px,1.8vh,16px);background:rgba(20,12,4,.65);padding:0 .6em;border-radius:8px;white-space:nowrap}
-#turnBadge{font-size:clamp(11px,2vh,17px);font-weight:900;padding:.15em .6em;border-radius:10px;white-space:nowrap;background:#0006;color:#fff;max-width:13em;text-align:center}
+#pileN{font-size:clamp(12px,1.9vh,20px);background:rgba(20,12,4,.65);padding:0 .6em;border-radius:8px;white-space:nowrap}
+#turnBadge{font-size:clamp(12px,2.1vh,22px);font-weight:900;padding:.15em .6em;border-radius:10px;white-space:nowrap;background:#0006;color:#fff;max-width:13em;text-align:center}
 #turnBadge.me{background:var(--gold);color:#3b2a00;animation:pulse 1.6s infinite}
 #turnBadge.op{background:#37474f;color:#fff}
 #turnBadge:empty{visibility:hidden}
@@ -119,13 +126,18 @@ button{font:inherit;cursor:pointer}
 .fg.hl .card{box-shadow:0 0 0 3px #ffeb3b,0 0 14px #ffeb3b}
 .fg .pk{position:absolute;top:-.2em;left:50%;transform:translate(-50%,-50%);background:#e53935;color:#fff;font-size:clamp(10px,1.6vh,14px);padding:0 .5em;border-radius:8px;z-index:3}
 .fg .pk{font-size:clamp(11px,1.6vh,14px)}
-#meStage{flex:none;position:relative;height:max(17vh,52px);margin:0 0 -4px}
-#meChar{position:absolute;left:-4px;top:0;bottom:-6px;width:70%;overflow:hidden;transform:scaleX(-1);pointer-events:none}
-#meChar img{position:absolute;top:0;left:50%;height:calc(var(--side)*1.16);transform:translateX(-50%);transform-origin:50% 90%;filter:sepia(.08) drop-shadow(0 3px 6px rgba(20,10,2,.65))}
-#meChar.turn img{filter:drop-shadow(0 0 6px rgba(255,213,79,.95))}
-#meChar.joy img{animation:oppJoy .5s ease-in-out 3}
-#meChar.mad img{animation:oppMad .12s linear 7}
-#tools{position:absolute;right:0;bottom:8px;width:42%;z-index:6}
+/* 내 캐릭터: 왼쪽 아래 구석에 앉은 뒷모습. 오른쪽 위 상대와 대각선으로 마주 본다 */
+#meSeat{grid-area:3/1/5/2;position:relative;z-index:1;pointer-events:none;background:linear-gradient(rgba(20,12,4,.5),rgba(20,12,4,.32))}
+#meChar{position:absolute;inset:0}
+#meChar img{position:absolute;right:-1%;bottom:0;width:112%;max-width:none;transform-origin:50% 100%;filter:drop-shadow(0 3px 7px rgba(20,10,2,.7))}
+#meChar.front img{right:50%;width:auto;height:112%;bottom:-16%;translate:50% 0}
+#meChar.turn img{filter:drop-shadow(0 0 7px rgba(255,213,79,.95));animation:meThink 1.8s ease-in-out infinite}
+#meChar.joy img{animation:meJoy .5s ease-in-out 3}
+#meChar.mad img{animation:meMad .12s linear 7}
+@keyframes meThink{50%{transform:translateY(-2px)}}
+@keyframes meJoy{40%{transform:translateY(-5%) scale(1.03)}}
+@keyframes meMad{25%{transform:translateX(-3%) rotate(-1.5deg)}75%{transform:translateX(3%) rotate(1.5deg)}}
+#tools{position:relative;flex:none;z-index:6}
 #tools button{width:100%;background:rgba(28,17,8,.88);color:#fff;border:1px solid #fff5;border-radius:9px;font-size:clamp(13px,3.3vh,17px);font-weight:700;padding:0 .3em;min-height:44px;white-space:nowrap}
 #tools button:hover{background:#4a2f18}
 #tools button.off{color:#ffab91;border-color:#ffab9166}
@@ -142,10 +154,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ff9800;outline-
   </div>
   <div class="row" id="capRow"><div class="caps" id="myCap" role="button" tabindex="0" aria-label="내가 먹은 패 크게 보기"></div></div>
   <div class="row" id="meRow"><div class="hand me" id="myHand"></div></div>
+  <div id="meSeat"><div id="meChar"><img alt=""></div></div>
   <div id="side">
     <div id="oppStage"><div id="oppChar" hidden><img alt=""></div><div class="hand opp" id="oppHand"></div><div id="oppSay" role="status" hidden></div></div>
     <div class="info" id="oppInfo"></div>
-    <div id="meStage"><div id="meChar"><img alt=""></div><div id="tools"><button id="bMore" aria-expanded="false">메뉴</button><div id="more" hidden><button id="bSnd" aria-pressed="true">소리 켬</button><button id="bSet">설정</button><button id="bRule">규칙</button><button id="bFull">전체화면</button><button id="bMenu">첫 화면으로 나가기</button></div></div></div>
+    <div id="tools"><button id="bMore" aria-expanded="false">메뉴</button><div id="more" hidden><button id="bSnd" aria-pressed="true">소리 켬</button><button id="bSet">설정</button><button id="bRule">규칙</button><button id="bFull">전체화면</button><button id="bMenu">첫 화면으로 나가기</button></div></div>
     <div class="info" id="myInfo"></div>
   </div>
 </div>
@@ -364,12 +377,69 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   .rec .st div{padding:0;font-size:11px}
   .rec .st b{font-size:1.1em}
 }
-#rotate{display:none}
-@media (orientation:portrait) and (max-width:820px){
-  #rotate{display:flex;position:fixed;inset:0;z-index:99;background:#123620;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:20px;font-weight:700;text-align:center;padding:20px}
-  #rotate b{font-size:64px;display:block;animation:rot 2s infinite}
+
+/* 아이패드·폴드처럼 네모난 가로 화면: 손패를 두 줄로 크게, 내 캐릭터도 크게 */
+@media (orientation:landscape) and (max-aspect-ratio:3/2){
+  :root{--seat:min(calc(var(--u)*34),23vw);--cw:min(calc(var(--u)*9.6),6vw);--fw:min(calc(var(--u)*13),8vw)}
+  #game{grid-template-rows:16fr 34fr 16fr 34fr}
+  .hand.me{--w:min(calc(var(--u)*9.6),calc((100cqw - 3vw)/5.2));flex-wrap:wrap;align-content:center;gap:max(5px,.6vh) .5vw;padding:0 max(0px,calc((100cqw - 1.6vw - var(--w)*5.7)/2))}
 }
-@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+/* 세로 화면: 위 = 상대, 가운데 = 바닥, 아래 = 내 패. 내 캐릭터는 작게 줄여 패를 가리지 않는 줄에 */
+@media (orientation:portrait){
+  :root{--fw:min(calc(var(--u)*8.4),14.5vw);--cw:min(calc(var(--u)*5.6),9.4vw);--bw:min(calc(var(--u)*2.8),3.6vw)}
+  #game{grid-template-columns:42% minmax(0,1fr);grid-template-rows:19fr 10.5fr 27fr 10.5fr 10fr 23fr}
+  #side{display:contents}
+  .row{grid-column:1/-1;padding:0 8px}
+  #oppStage{grid-area:1/1;margin:0;background:rgba(20,12,4,.4)}
+  #oppChar img{height:150%}
+  #oppInfo{grid-area:1/2;align-self:end;margin:0 8px 8px}
+  #tools{grid-area:1/2;align-self:start;margin:8px 8px 0}
+  #more{bottom:auto;top:calc(100% + 6px);width:min(236px,54vw)}
+  #oppRow{grid-row:2}#midRow{grid-row:3}#capRow{grid-area:4/1/5/-1}
+  #meSeat{grid-area:5/1}
+  #meChar img{width:auto;height:118%;right:auto;left:50%;translate:-50% 0}
+  #meChar.front{overflow:hidden}
+  .ph{font-size:11px;white-space:nowrap}
+  #meChar.front img{height:135%;right:auto;bottom:-35%;translate:-50% 0}
+  #myInfo{grid-area:5/2;align-self:center;margin:0 8px}
+  .info{font-size:clamp(13px,2.1vh,22px)}
+  #tools button{font-size:15px}
+  #oppSay{font-size:clamp(12px,1.9vh,20px)}
+  #meRow{grid-area:6/1/7/-1}
+  .hand.me{--w:min(calc(var(--u)*6.3),calc((100cqw - 40px)/5));flex-wrap:wrap;align-content:center;gap:6px;padding:0 max(0px,calc((100cqw - 16px - var(--w)*5 - 26px)/2))}
+  #turnBadge,#pileN{font-size:clamp(12px,1.6vh,17px)}
+  .cg .cnt{font-size:clamp(12px,1.6vh,18px)}
+  #toast{font-size:min(9vh,13vw)}
+  #menu{flex-direction:column;gap:16px;padding-top:max(12px,env(safe-area-inset-top))}
+  #menu h1{font-size:clamp(44px,8vh,84px)}
+  .mbtns button{font-size:clamp(17px,2.6vh,26px)}
+  .mbtns button.sub,.mbtns button.install,#mStake{font-size:clamp(14px,1.9vh,18px)}
+  .mR{width:min(94vw,460px)}
+  .rec{font-size:clamp(12px,1.6vh,16px)}
+  .box{font-size:15px}.box h2{font-size:22px}
+  .btns button,.sbtn{font-size:17px}
+  .big{font-size:min(17vh,20vw)}.big.m{font-size:min(38px,8.4vw)}.won{font-size:20px}
+  .rs.ch,.rs{grid-template-columns:1fr;gap:8px}
+  .rsC img{height:15vh;object-fit:contain}
+  .shd{flex-wrap:wrap}.nick{order:3;flex-basis:100%;justify-content:flex-start}
+  .cv .card{--w:clamp(34px,9vw,62px)}
+  #event{grid-template-columns:1fr;grid-template-rows:42fr 58fr;gap:0}
+  .evL img{height:33vh}.evMe{height:20vh!important}
+  .evR{align-self:start}.evR h2{font-size:min(8.6vh,9vw)}.evR p{font-size:clamp(14px,2.2vh,22px)}
+  .evB button{font-size:clamp(15px,2.2vh,22px)}
+  .evSay{font-size:clamp(14px,2.2vh,24px)}
+  .evCards button{--w:min(15vw,21vh)}
+  #evTap{width:clamp(120px,24vh,260px);font-size:clamp(46px,9vh,110px)}
+  .evBig{font-size:20vh}
+}
+@media (orientation:portrait) and (max-width:480px){.pk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 세로로 긴 태블릿: 손패 한 줄로 크게, 남는 자리는 내 캐릭터에게 */
+@media (orientation:portrait) and (min-width:700px){
+  #game{grid-template-columns:36% minmax(0,1fr);grid-template-rows:20fr 11fr 27fr 11fr 17fr 14fr}
+  .hand.me{--w:min(calc(var(--u)*8),calc((100cqw - 16px - 9*6px)/10.05));flex-wrap:nowrap;padding:0}
+  #meChar img{height:102%}
+  #menu h1{font-size:110px}#fan{--w:100px}.mbtns button{font-size:30px}.mbtns button.sub,.mbtns button.install,#mStake{font-size:21px}.mR{width:600px}.rec{font-size:19px}
+}
 </style>
 <div id="menu">
   <div class="mL">
@@ -393,7 +463,6 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   </div>
   <div class="mR" id="mTot"></div>
 </div>
-<div id="rotate"><b>📱</b>휴대폰을 가로로 돌려 주세요</div>
 
 <script src="art.js"></script>
 <script src="js/hooks.js"></script>
