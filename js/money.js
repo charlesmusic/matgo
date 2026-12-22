@@ -1,5 +1,5 @@
 /* money.js — 판돈과 지갑 (게임 안에서만 쓰는 가짜 돈, DOM 없음)
- * 처음에 1,000만원씩 갖고 시작. 진 쪽은 가진 돈까지만 문다(올인). 0원이 되면 새로 받아야 다시 칠 수 있다.
+ * 처음에 1,000만원씩 갖고 시작. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지(limit). 0원이 되면 새로 받아야 다시 칠 수 있다.
  * 저장: Settings.data.wallet = {me, opp:{캐릭터번호:돈}, two:[1P,2P], ko:상대를 파산시킨 횟수, bust:내가 파산한 횟수}
  *   Money.get(mode,p)  Money.stake()  Money.settle(mode,승자,점수,점당)  Money.canPlay(mode)  Money.refill(mode)  Money.fmt(원)
  */
@@ -15,13 +15,15 @@ const oppId=()=>+Settings.get('opp')||1;
 const stake=()=>{const s=+Settings.get('stake');return STAKES.some(x=>x[0]===s)?s:STAKES[0][0]};
 function get(mode,p){const w=W();if(mode===2)return w.two[p];if(p===0)return w.me;const m=w.opp[oppId()];return ok(m)?m:START}
 function put(mode,p,v){const w=W();if(mode===2)w.two[p]=v;else if(p===0)w.me=v;else w.opp[oppId()]=v}
+/* 판 한도: 가진 돈보다 많이 잃지도, 많이 따지도 못한다 */
+const limit=mode=>Math.min(get(mode,0),get(mode,1));
 function settle(mode,win,fin,st){
-  const l=1-win,want=fin*st,pay=Math.min(want,get(mode,l));
+  const l=1-win,want=fin*st,pay=Math.min(want,limit(mode));
   put(mode,l,get(mode,l)-pay);put(mode,win,get(mode,win)+pay);
   const bust=get(mode,l)===0;
   if(bust&&mode===1){if(l===1)W().ko++;else W().bust++}
   Settings.save();
-  return {stake:st,want,pay,allin:pay<want||bust,bust,loser:l};
+  return {stake:st,want,pay,capped:pay<want,bust,loser:l};
 }
 const canPlay=mode=>mode===2?get(2,0)>0&&get(2,1)>0:get(1,0)>0;
 /* 파산 뒤 새로 받기: 내가 파산 → 나와 모든 상대가 1,000만원부터 / 상대만 파산 → 그 상대만 새로 */
@@ -37,5 +39,5 @@ function fmt(n){
   const s=n<0?'-':'';n=Math.abs(n);const e=Math.floor(n/1e8),m=Math.floor(n%1e8/1e4);
   return s+(e?e.toLocaleString()+'억':'')+(e&&m?' ':'')+(m||!e?(m?m.toLocaleString()+'만':'0'):'')+'원';
 }
-return {START,STAKES,stake,get,settle,canPlay,refill,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0})};
+return {START,STAKES,stake,get,limit,settle,canPlay,refill,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0})};
 })();
