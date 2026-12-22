@@ -11,15 +11,12 @@ var UI=(()=>{
 const TEST=!!(typeof window!=='undefined'&&window.__TEST);
 const $=s=>document.querySelector(s);
 const sleep=ms=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
-const POINT=100; // 점당 금액(원)
 const {MONTH,calc}=Engine;
 const HOVER=typeof window!=='undefined'&&window.matchMedia?matchMedia('(hover:hover) and (pointer:fine)').matches:true;
 let sel=null;
 const ctx=()=>Game.ctx();
 
 /* ---------- 상대 캐릭터 (1인용) ---------- */
-const CHARS=[['동네 아주머니'],['술꾼 아저씨'],['90년대 아가씨'],['수더분한 총각'],['동네 할아버지'],['복부인'],['동네 형님'],['동네 할머니'],['여대생'],['구멍가게 주인']]
-  .map(([n],i)=>({id:i+1,n,img:`img/char${i+1}.webp`}));
 const curChar=()=>CHARS.find(c=>c.id===+Settings.get('opp'))||CHARS[0];
 const fixN=N=>N&&N[1]==='컴퓨터'?[N[0],curChar().n]:N;   // '컴퓨터' → 고른 상대 이름
 
@@ -40,10 +37,31 @@ function capHTML(caps){
   G.p.sort((a,b)=>b.pi-a.pi);
   const lab={g:'광',y:'열끗',t:'띠',p:'피'};
   const cnt={g:G.g.length,y:G.y.length,t:G.t.length,p:G.p.reduce((a,c)=>a+c.pi,0)};
-  return ['g','y','t','p'].map(k=>`<div class="cg ${k}">${G[k].length?G[k].map(c=>cardHTML(c)).join('')+`<b class="cnt">${cnt[k]}</b>`:`<div class="ph">${lab[k]}</div>`}</div>`).join('');
+  const r=calc(caps),pt={g:r.gp,y:r.yp,t:r.tp,p:r.pp},sh={g:'광',y:'열',t:'띠',p:'피'};
+  return ['g','y','t','p'].map(k=>`<div class="cg ${k}" data-n="${G[k].length}">${G[k].length?G[k].map(c=>cardHTML(c)).join('')+`<b class="cnt">${sh[k]} ${cnt[k]}${pt[k]?`<i>${pt[k]}점</i>`:''}</b>`:`<div class="ph">${lab[k]}</div>`}</div>`).join('');
 }
+/* 먹은 패가 자리에 꼭 맞게 겹치는 간격을 정한다 (자리가 남으면 넓게, 많아지면 좁게) */
+function fitCaps(box){
+  if(!box.querySelectorAll||!box.clientWidth)return;
+  const cg=[...box.querySelectorAll('.cg')],one=box.querySelector('.cg');if(!one)return;
+  const cw=one.offsetHeight/1.6;let used=0,u=0;
+  cg.forEach(g=>{const n=+g.dataset.n;used+=n?cw:cw*.72;u+=Math.max(0,n-1)*(g.classList.contains('p')?.62:1)});
+  const free=box.clientWidth-used-cw*.42*3-cw*.4,st=u?Math.max(6,Math.min(cw*1.03,free/u)):cw;
+  box.style.setProperty('--st',st+'px');box.style.setProperty('--sp',Math.max(5,st*.62)+'px');
+}
+/* 바닥 패: 많아지면 한 줄 또는 두 줄에 들어가도록 줄인다 */
+function fitFloor(f){
+  if(!f.querySelectorAll||!f.clientWidth)return;
+  f.style.removeProperty('--fw');
+  const gs=[...f.querySelectorAll('.fg')],c=f.querySelector('.card');if(!c)return;
+  const fw=c.offsetWidth,W=f.clientWidth-4,H=f.clientHeight-4;
+  const w=gs.map(g=>1+(g.querySelectorAll('.card').length-1)*.4),sum=w.reduce((a,b)=>a+b,0)+.24*(gs.length-1);
+  const s1=W/(sum*fw),s2=Math.min((H-4)/(3.2*fw),W*2/((sum+1.6)*fw)),k=Math.min(1,Math.max(s1,s2));
+  if(k<1)f.style.setProperty('--fw',fw*k*.99+'px');
+}
+function fit(){fitCaps($('#oppCap'));fitCaps($('#myCap'));fitFloor($('#floor'))}
 function infoHTML(p){
-  const {S,isAI,names}=ctx();
+  const {S,isAI,names,mode,stake}=ctx();
   const r=calc(S.cap[p]),tg=[];
   if(S.go[p])tg.push(S.go[p]+'고'+(S.go[p]>=3?' ×'+2**(S.go[p]-2):''));
   if(S.mult[p]>1)tg.push('흔들·폭탄 ×'+S.mult[p]);
@@ -53,9 +71,9 @@ function infoHTML(p){
   const ro=calc(S.cap[1-p]),myPi=S.cap[p].reduce((a,c)=>a+(c.t==='p'?c.pi:0),0),wb=[];
   if(ro.total>=5&&myPi>=1&&myPi<=7)wb.push('피박위험');
   if(ro.gN>=3&&r.gN===0)wb.push('광박위험');
-  const k=(l,v)=>`<span class="${v?'':'z'}">${l}<b>${v}</b></span>`;
-  return `<div class="nm">${names()[p]}${S.turn===p&&!S.over?'<i>차례</i>':''}</div><div class="sc">${r.total}<span>점</span></div>`+
-    `<div class="bk" title="광 ${r.gN}장 · 열끗 ${r.yN}장 · 띠 ${r.tN}장 · 피 ${r.piN}장">${k('광',r.gp)}${k('열',r.yp)}${k('띠',r.tp)}${k('피',r.pp)}</div><div class="tg">${wb.map(t=>`<b class="wb">${t}</b>`).join('')}${tg.join(' · ')}</div>`;
+  const mn=Money.get(mode,p);
+  return `<div class="l1"><span class="nm">${names()[p]}</span><span class="sc">${r.total}<span>점</span></span></div><div class="mn${mn<stake*20?' low':''}">${Money.fmt(mn)}</div>`+
+    `<div class="tg">${wb.map(t=>`<b class="wb">${t}</b>`).join('')}${tg.join(' · ')}</div>`;
 }
 function render(){
   const {S,waiting,isAI,viewer,names,mode}=ctx();
@@ -65,7 +83,7 @@ function render(){
   const oc=$('#oppChar');
   if(oc&&oc.querySelector){const solo=mode===1;oc.hidden=!solo;
     if(solo){const ch=curChar(),im=oc.querySelector('img');
-      if(im.getAttribute('src')!==ch.img){im.src=ch.img;im.alt=ch.n;oc.querySelector('span').textContent=ch.n}
+      if(im.getAttribute('src')!==ch.img){im.src=ch.img;im.alt=ch.n}
       oc.classList.toggle('turn',S.turn===1&&!S.over)}}
   $('#oppHand').innerHTML=S.hands[o].map(()=>'<div class="card back"></div>').join('');
   $('#oppCap').innerHTML=capHTML(S.cap[o]);
@@ -87,13 +105,47 @@ function render(){
   $('#oppInfo').innerHTML=infoHTML(o);$('#myInfo').innerHTML=infoHTML(v);
   $('#oppInfo').classList.toggle('turn',S.turn===o&&!S.over);
   $('#myInfo').classList.toggle('turn',S.turn===v&&!S.over);
-  $('#oppRow').classList.toggle('turn',S.turn===o&&!S.over);
   $('#meRow').classList.toggle('turn',S.turn===v&&!S.over);
+  fit();
   const tb=$('#turnBadge'),N=names();
   if(S.over){tb.textContent='';tb.className=''}
   else if(S.turn===v){tb.textContent=myTurn?(mode===1?'내 차례':N[v]+' 차례'):(isAI(v)?N[v]+' 차례':(mode===1?'내 차례':N[v]+' 차례'));tb.className='me'}
   else{tb.textContent=N[o]+' 차례';tb.className='op'}
   Hooks.emitSync('afterRender',{});
+}
+
+/* ---------- 상대 말풍선·몸짓 (1인용) ---------- */
+let sayT=0,moodT=0;
+function say(key,mood,ms=2300){
+  if(TEST||ctx().mode!==1)return;
+  const L=curChar()[key],b=$('#oppSay'),oc=$('#oppChar');if(!L)return;
+  b.hidden=true;void b.offsetWidth;b.textContent=L[Math.random()*L.length|0];b.hidden=false;
+  clearTimeout(sayT);sayT=setTimeout(()=>{b.hidden=true},ms);
+  if(mood){oc.classList.remove('joy','mad');void oc.offsetWidth;oc.classList.add(mood);clearTimeout(moodT);moodT=setTimeout(()=>oc.classList.remove('joy','mad'),1600)}
+}
+function hush(){clearTimeout(sayT);$('#oppSay').hidden=true;$('#oppChar').classList.remove('joy','mad')}
+function bindTalk(){
+  Hooks.on('deal',()=>{say('hi')});
+  Hooks.on('turnStart',d=>{if(d.player===1&&Math.random()<.14)say('think','',1500)});
+  Hooks.on('special',d=>{
+    const me=d.player===1;
+    if(d.kind==='뻑')return say(me?'oops':'tease',me?'mad':'joy');
+    if(d.kind==='보너스'&&Math.random()<.6)return;
+    say(me?'good':'bad',me?'joy':'mad');
+  });
+  Hooks.on('goDeclared',d=>{say(d.player===1?'go':'yougo',d.player===1?'joy':'')});
+  Hooks.on('gameEnd',d=>{const w=d.result.w===1,b=d.pay&&d.pay.bust;say(w?(b?'youbroke':'win'):(b?'broke':'lose'),w?'joy':'mad',4000)});
+}
+/* ---------- 먹은 패 크게 보기 ---------- */
+function openCaps(top){
+  const {S,viewer,names}=ctx();if(!S)return;
+  const p=top?1-viewer():viewer(),cs=S.cap[p],ot=S.cap[1-p],r=calc(cs);
+  const G=k=>cs.filter(c=>c.t===k),piN=cs.reduce((a,c)=>a+(c.t==='p'?c.pi:0),0);
+  const set=(n,f)=>{const a=cs.filter(f).length,b=ot.filter(f).length;return `<span class="${a===3?'on':b?'x':a===2?'near':''}">${n} ${a}/3</span>`};
+  const row=(k,n,cnt,pt)=>`<div><h4>${n} ${cnt}장<small>${pt}점</small></h4><div class="cs">${G(k).sort((a,b)=>b.pi-a.pi).map(c=>cardHTML(c)).join('')||'<small>아직 없어요</small>'}</div></div>`;
+  panel(`<div class="shd"><h2>${names()[p]==='나'?'내가':names()[p]} 먹은 패 · ${r.total}점</h2><button type="button" class="sbtn gray" data-close>닫기</button></div>
+<div class="sets">${set('고도리',c=>c.s==='godori')}${set('홍단',c=>c.s==='hong')}${set('청단',c=>c.s==='cheong')}${set('초단',c=>c.s==='cho')}</div>
+<div class="cv">${row('g','광',r.gN,r.gp)}${row('y','열끗',G('y').length,r.yp)}${row('t','띠',r.tN,r.tp)}${row('p','피',piN,r.pp)}</div>`,[],'wide');
 }
 
 /* ---------- 알림·대화상자 ---------- */
@@ -133,16 +185,17 @@ function closePanel(v){if(panelDone)panelDone(v)}
 const askBomb=m=>ask(`<h2>💣 폭탄</h2><p>${MONTH[m].n}(${m}월) 3장을 한꺼번에 내고 바닥의 같은 패까지 가져옵니다.</p><p>점수 ×2 · 상대 피 1장 · 손에 '뒤집기' 카드 2장</p>`,[{t:'폭탄!',v:true,cls:'red'},{t:'한 장만 내기',v:false,cls:'gray'}]);
 const askShake=m=>ask(`<h2>👋 흔들기</h2><p>${MONTH[m].n}(${m}월) 패가 3장 있어요. 흔들면 이겼을 때 점수가 2배가 됩니다.</p>`,[{t:'흔들기',v:true,cls:'red'},{t:'그냥 내기',v:false,cls:'gray'}]);
 const askPick=(src,opts)=>ask(`<h2>어느 패를 가져갈까요?</h2><p>${cardHTML(src)} 와 짝이 되는 패를 고르세요</p>`,opts.map(o=>({t:cardHTML(o),v:o,cls:'cardbtn'})));
-const won=n=>(n*POINT).toLocaleString()+'원';
+const won=n=>Money.fmt(n*ctx().stake);
 function askGo(sc,goN){
-  const {S,names,nag}=ctx(),p=S.turn,o=1-p,N=names();
+  const {S,names,nag,mode}=ctx(),p=S.turn,o=1-p,N=names();
   const nx=goN+1,opp=calc(S.cap[o]).total;
   let stop=null;try{stop=Engine.settle(S,p,{nag}).fin}catch(e){}
+  const fs=stop!=null?stop:sc,om=Money.get(mode,o),allin=fs*ctx().stake>=om;
   const add=nx>=3?`${nx}고: 점수 <b>×${2**(nx-2)}</b> (+${nx}점 포함)`:`${nx}고: <b>+${nx}점</b>`;
   const left=S.hands[p].length;
   const warn=opp>=5?`상대가 벌써 ${opp}점! 고 했다가 상대가 나면 <b>고박</b> — 내가 ×2로 물어요.`:`고 했다가 상대가 먼저 나면 <b>고박</b> — 상대 점수 ×2를 내가 물어요.`;
   return ask(`<h2>${sc}점! 고? 스톱?</h2>
-<div class="gs"><div>지금 ${N[p]==='나'?'내':N[p]} 점수<b>${sc}점</b>${S.go[p]?`<small>${S.go[p]}고 중</small>`:'<small>&nbsp;</small>'}</div><div>스톱하면<b>${stop!=null?stop:sc}점</b><small>${won(stop!=null?stop:sc)}</small></div><div class="opp">${N[o]} 점수<b>${opp}점</b><small>남은 패 ${left}장</small></div></div>
+<div class="gs"><div>지금 ${N[p]==='나'?'내':N[p]} 점수<b>${sc}점</b>${S.go[p]?`<small>${S.go[p]}고 중</small>`:'<small>&nbsp;</small>'}</div><div>스톱하면<b>${stop!=null?stop:sc}점</b><small>${allin?Money.fmt(om)+' 올인!':'+'+won(fs)}</small></div><div class="opp">${N[o]} 점수<b>${opp}점</b><small>남은 패 ${left}장</small></div></div>
 <p class="gsl">고 하면 → ${add}</p><div class="warn${opp>=5?' hi':''}">⚠ ${warn}</div>`,
     [{t:`고! (${nx}고)`,v:true,cls:'red'},{t:'스톱',v:false}]);
 }
@@ -154,29 +207,33 @@ function askGukjin(ch,N){
   return ask(`<h2>🍶 9월 국진</h2><p>${who}님, 국진을 어떻게 셀까요? (${win?'이긴 쪽':'진 쪽'})</p><p>열끗으로: <b>${line(ch.yeol)}</b><br>쌍피로: <b>${line(ch.pi)}</b></p>`,
     [{t:'열끗',v:'yeol',cls:ch.best==='yeol'?'':'gray'},{t:'쌍피',v:'pi',cls:ch.best==='pi'?'':'gray'}]);
 }
-const fmt=n=>(n>0?'+':'')+n+'점('+(n>0?'+':'')+(n*POINT).toLocaleString()+'원)';
 function countUp(el,to){
   if(TEST||!el||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const t0=performance.now(),D=Math.min(900,250+to*25),sign=el.dataset.sign||'';
-  const f=t=>{const k=Math.min(1,(t-t0)/D),v=Math.round(to*(1-Math.pow(1-k,3)));el.firstChild.nodeValue=sign+v;if(k<1)requestAnimationFrame(f)};
+  const t0=performance.now(),D=900,sign=el.dataset.sign||'';
+  const f=t=>{const k=Math.min(1,(t-t0)/D),v=Math.round(to*(1-Math.pow(1-k,3)));el.firstChild.nodeValue=sign+(el.dataset.won?Money.fmt(v*1e4):v);if(k<1)requestAnimationFrame(f)};
   requestAnimationFrame(f);
 }
-function showResult(res,N,T,mode){
+function showResult(res,N,pay,mode){
   N=fixN(N);
-  const {w}=res,lose=mode===1&&w===1;
-  const title=mode===1?(w===0?'이겼어요! 🎉':'졌어요 😢'):`${N[w]} 승리! 🎉`;
-  const sign=lose?'-':'';
+  const {w}=res,lose=mode===1&&w===1,ch=curChar();
+  const title=mode===1?(w===0?(pay.bust?`${ch.n} 파산!`:'이겼어요! 🎉'):(pay.bust?'파산했어요':'졌어요 😢')):`${N[w]} 승리! 🎉`;
+  const sign=lose?'-':'+';
   const isBest=lastBest&&lastBest.fin===res.fin&&!lose;
   const mulX=res.mul.map(x=>'×'+x[1]).join(' ');
   const tbl=`<table class="res">${res.rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}점</td></tr>`).join('')}`+
     (res.mul.length?`<tr class="sum"><td>기본 점수</td><td>${res.base}점</td></tr>${res.mul.map(x=>`<tr class="mul"><td>${x[0]}</td><td>×${x[1]}</td></tr>`).join('')}`:'')+
     `<tr class="eq"><td>${res.mul.length?`${res.base} ${mulX} =`:'최종'}</td><td>${res.fin}점</td></tr></table>`;
-  const html=`<div class="rs"><div class="rsL"><h2>${title}</h2><div class="big${lose?' lose':''}" data-sign="${sign}">${sign}${res.fin}<small>점</small></div><div class="won${lose?' lose':''}">${sign}${won(res.fin)}</div>${isBest?'<div class="nb">🏆 최고 점수!</div>':''}</div>`+
-    `<div class="rsR">${tbl}<div class="tot">누적 · ${N[0]} <b>${fmt(T[0])}</b><br>${N[1]} <b>${fmt(T[1])}</b></div></div></div>`;
-  const pr=ask(html,[{t:'다음 판',v:1},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
-  if(!TEST)setTimeout(()=>countUp($('#modal .big'),res.fin),60);
+  const L=ch[lose?(pay.bust?'youbroke':'win'):(pay.bust?'broke':'lose')];
+  const face=mode===1?`<div class="rsC"><p>${L[0]}</p><img src="${ch.img}" alt="${ch.n}"></div>`:'';
+  const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.allin?'<div class="ai">올인</div>':''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}</div>`+
+    `<div class="rsR">${tbl}<div class="tot">남은 돈 · ${N[0]} <b>${Money.fmt(Money.get(mode,0))}</b><br>${N[1]} <b>${Money.fmt(Money.get(mode,1))}</b></div></div></div>`;
+  const next=!pay.bust?'다음 판':mode===2?'둘 다 1,000만원으로 다시':lose?'1,000만원 받고 다시':'다음 판';
+  const pr=ask(html,[{t:next,v:1,cls:pay.bust&&(lose||mode===2)?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
+  if(!TEST)setTimeout(()=>countUp($('#modal .big'),pay.pay/1e4),60);
   return pr;
 }
+const askBroke=mode=>ask(mode===1?`<h2>돈이 다 떨어졌어요</h2><p>돈이 없으면 판에 앉을 수 없어요.<br>${Money.fmt(Money.START)}을 새로 받으면 모든 상대도 ${Money.fmt(Money.START)}부터 다시 시작합니다.</p>`:`<h2>한쪽이 파산했어요</h2><p>둘 다 ${Money.fmt(Money.START)}으로 다시 시작할까요?</p>`,
+  [{t:'새로 받고 시작',v:1,cls:'red'},{t:'메뉴',v:0,cls:'gray'}]);
 const showNagari=nag=>ask(`<h2>나가리</h2><p>아무도 점수를 내지 못했어요.<br>다음 판은 점수가 <b>×${2**nag}</b> 입니다.</p>`,[{t:'다음 판',v:1},{t:'메뉴',v:0,cls:'gray'}]);
 
 /* ---------- 전적 (판 수·승·최고 점수) ---------- */
@@ -199,12 +256,13 @@ function recordGame(res){
 function recordNagari(){loadStats()[ctx().mode].n++;ST[ctx().mode].nag++;saveStats()}
 function resetRecords(){
   ST={'1':blank(),'2':blank()};saveStats();
-  const D=Settings.data;D.t1=[0,0];D.t2=[0,0];Settings.save();
+  const D=Settings.data;D.t1=[0,0];D.t2=[0,0];Money.reset();
 }
 
 /* ---------- 설정 ---------- */
 const ON=[[true,'켬'],[false,'끔']];
 const OPTS=[
+  ['stake','판돈 (1점당)','다음 판부터 적용',Money.STAKES],
   ['aiLevel','컴퓨터 난이도','바로 적용',[['easy','쉬움'],['normal','보통'],['hard','어려움']]],
   ['joker','조커(보너스패)','2장: 쌍피 2 · 3장: +쓰리피',[[0,'없음'],[2,'2장'],[3,'3장']]],
   ['jokerSteal','조커 먹으면 피 뺏기','오리지널: 뺏지 않음',[[true,'뺏기'],[false,'오리지널']]],
@@ -219,14 +277,16 @@ const soundOn=()=>SOUNDS.some(k=>Settings.get(k));
 function setOpt(k,v){
   Settings.set(k,v);
   if(SOUNDS.includes(k)){const on=soundOn();if(Settings.get('snd')!==on)Settings.set('snd',on)}
-  sndLab();
+  sndLab();if(k==='stake')stakeSeg();
 }
+const segHTML=(k,l,vals)=>`<div class="seg" role="group" aria-label="${l}" data-k="${k}">${vals.map(([v,t])=>`<button type="button" data-v='${JSON.stringify(v)}' aria-pressed="${Settings.get(k)===v}">${t}</button>`).join('')}</div>`;
+function stakeSeg(){const e=$('#mStake');if(e)e.innerHTML='<span>1점당</span>'+segHTML('stake','판돈',Money.STAKES)}
 function settingsHTML(){
   const inGame=!!(ctx().S&&$('#menu').style.display==='none');
-  const rows=OPTS.map(([k,l,sub,vals])=>`<div class="so"><div class="lb">${l}${sub?`<small>${sub}</small>`:''}</div><div class="seg" role="group" aria-label="${l}" data-k="${k}">${vals.map(([v,t])=>`<button type="button" data-v='${JSON.stringify(v)}' aria-pressed="${Settings.get(k)===v}">${t}</button>`).join('')}</div></div>`).join('');
+  const rows=OPTS.map(([k,l,sub,vals])=>`<div class="so"><div class="lb">${l}${sub?`<small>${sub}</small>`:''}</div>${segHTML(k,l,vals)}</div>`).join('');
   const ch=curChar(),oppRow=`<div class="so"><div class="lb">상대 고르기<small>1인용 컴퓨터 캐릭터</small></div><button type="button" class="pickb" data-pick="settings"><img src="${ch.img}" alt="">${ch.n}</button></div>`;
-  return `<div class="shd"><h2>설정</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="sg">${oppRow}${rows}<div class="so"><div class="lb">기록 초기화<small>누적 점수·판 수·최고 점수</small></div><div class="rst" id="rstBox"><button type="button" id="rstGo">초기화</button></div></div></div>
-<p class="snote">바뀐 설정은 바로 저장됩니다. 조커·피 뺏기 규칙은 ${inGame?'<b>다음 판부터</b>':'새 판부터'} 적용돼요.</p>`;
+  return `<div class="shd"><h2>설정</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="sg">${oppRow}${rows}<div class="so"><div class="lb">기록 초기화<small>돈·판 수·최고 점수</small></div><div class="rst" id="rstBox"><button type="button" id="rstGo">초기화</button></div></div></div>
+<p class="snote">바뀐 설정은 바로 저장됩니다. 판돈·조커·피 뺏기는 ${inGame?'<b>다음 판부터</b>':'새 판부터'} 적용돼요.</p>`;
 }
 function openSettings(){
   return panel(settingsHTML(),[],'wide');
@@ -260,11 +320,11 @@ let sndLab=()=>{};
 
 /* ---------- 메뉴·버튼 ---------- */
 function recCard(title,sub,T,N,st,mode){
-  const money=(n,cls)=>`<span class="money ${n>0?'pos':n<0?'neg':''}">${n>0?'+':''}${n}점 · ${n>0?'+':''}${(n*POINT).toLocaleString()}원</span>`;
+  const money=p=>`<span class="money pos">${Money.fmt(Money.get(mode,p))}</span>`,ms=Money.stats();
   const done=st.w[0]+st.w[1],rate=done?Math.round(st.w[0]/done*100)+'%':'-';
   const cells=mode===1?[['판 수',st.n],['승 · 패',`${st.w[0]}·${st.w[1]}`],['승률',rate],['최고 점수',st.best[0]]]
     :[['판 수',st.n],['1P 승',st.w[0]],['2P 승',st.w[1]],['최고 점수',Math.max(st.best[0],st.best[1])]];
-  return `<div class="rec"><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>${N[0]} ${money(T[0])}</div>`:`<div>${N[0]} ${money(T[0])}</div><div>${N[1]} ${money(T[1])}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
+  return `<div class="rec"><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>내 돈 ${money(0)}</div><div>${N[1]} ${money(1)}</div><div>상대 파산 ${ms.ko}번 · 내 파산 ${ms.bust}번</div>`:`<div>${N[0]} ${money(0)} · ${N[1]} ${money(1)}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
 }
 function menuRecords(){
   const D=Settings.data,st=loadStats();
@@ -272,9 +332,10 @@ function menuRecords(){
 }
 function showMenu(){
   $('#modal').className='hide';$('#modal').innerHTML='';closePanel();$('#menu').style.display='flex';
-  menuRecords();
+  menuRecords();stakeSeg();hush();more(false);
   Hooks.emitSync('menuShown',{});
 }
+function more(on){const m=$('#more');m.hidden=!on;$('#bMore').setAttribute('aria-expanded',on)}
 function hideMenu(){$('#menu').style.display='none';closePanel();if(!HOVER)fullscreen(true)}
 function fullscreen(onlyEnter){
   try{
@@ -290,12 +351,20 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 <h3>점수</h3><ul><li>광 3장 3점(비광 포함 2점), 4장 4점, 5장 15점</li><li>열끗 5장 1점부터 1장마다 +1, 고도리(2·4·8월 새) 5점</li><li>띠 5장 1점부터 +1, 홍단·청단·초단 각 3점</li><li>피 10장 1점부터 +1 (쌍피는 2장으로 셈)</li><li><b>9월 국진</b>은 판이 끝날 때 열끗 또는 쌍피 중 하나로 셉니다. 결과가 달라질 때만 물어보고, 컴퓨터는 유리한 쪽을 고릅니다.</li><li>고: 1고 +1, 2고 +2, 3고부터는 2배씩</li></ul>
 <h3>특수</h3><ul><li><b>쪽</b>: 낸 패가 짝이 없었는데 뒤집은 패와 맞음 → 상대 피 1장</li><li><b>뻑</b>: 낸 패와 뒤집은 패가 같은 달 바닥 패에 겹침 → 3장이 바닥에 남고, 나중에 가져가는 사람이 피 1장 (<b>뻑 먹기</b>). 내가 싼 뻑을 내가 먹으면 <b>자뻑</b>(피 1장). 단, <b>마지막 턴</b>에 먹은 뻑은 피를 뺏지 않습니다.</li><li><b>쓰리뻑</b>: 한 판에 뻑을 3번 싸면 바로 10점으로 승리 (흔들기·폭탄·나가리 배수는 적용, 피박·광박은 없음)</li><li>첫뻑·첫따닥·연뻑 추가 점수는 없습니다.</li><li><b>따닥</b>: 바닥 2장 + 낸 패 + 뒤집은 패가 모두 같은 달 → 4장 + 피 1장</li><li><b>싹쓸이</b>: 바닥을 다 비움 → 피 1장</li><li><b>흔들기</b>: 같은 달 3장 보유 시 ×2 · <b>폭탄</b>: 3장 보유 + 바닥 1장 → 한꺼번에 가져오고 ×2 + 피 1장</li><li><b>총통</b>: 처음 받은 패에 같은 달 4장 → 바로 10점 승리. 조커를 내고 가져온 패로 4장이 되어도 총통입니다.</li><li><b>바닥 총통</b>: 처음 바닥에 같은 달 4장이 깔리면 선이 10점으로 승리합니다.</li></ul>
 <h3>조커(보너스패)</h3><ul><li>설정에서 없음 / 2장(쌍피 2) / 3장(쌍피 2 + 쓰리피 1)을 고릅니다. 바꾼 규칙은 다음 판부터 적용돼요.</li><li>손에 든 조커를 내면 바로 내 피로 가져오고, 더미에서 한 장을 손으로 가져와 <b>한 번 더</b> 칩니다.</li><li>더미를 뒤집다 나온 조커는 뒤집은 사람이 가져가고 한 장 더 뒤집습니다.</li><li>처음 바닥에 깔린 조커는 선이 가져갑니다.</li><li><b>조커 피 뺏기</b>(기본 켬): 조커를 가져갈 때마다 상대 피 1장을 뺏습니다. 처음 바닥 조커는 상대에게 피가 생기면 그때 뺏습니다. 설정에서 끄면 오리지널 규칙(뺏지 않음)입니다.${Settings.get('jokerSteal')?'':' <i>(지금: 꺼짐)</i>'}</li><li>피를 뺏길 때는 낱장 피부터 나가고, 없으면 쌍피·조커 순서로 나갑니다.</li></ul>
-<h3>배수</h3><ul><li>피박(피로 났는데 상대 피 1~7장, 0장은 면제) ×2, 광박(광으로 났는데 상대 광 0장) ×2, 멍따(열끗 7장 이상) ×2, 고박(상대가 고 했다가 짐) ×2</li><li>나가리(아무도 못 남)가 되면 다음 판 ×2</li><li>1점 = ${POINT}원으로 계산합니다.</li></ul></div>`;
+<h3>배수</h3><ul><li>피박(피로 났는데 상대 피 1~7장, 0장은 면제) ×2, 광박(광으로 났는데 상대 광 0장) ×2, 멍따(열끗 7장 이상) ×2, 고박(상대가 고 했다가 짐) ×2</li><li>나가리(아무도 못 남)가 되면 다음 판 ×2</li></ul>
+<h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li>내 돈이 0원이 되면 게임을 할 수 없고, 1,000만원을 새로 받아야 합니다. 이때 상대들도 1,000만원으로 돌아갑니다.</li><li>상대를 파산시키면 기록이 올라가고, 상대는 1,000만원을 새로 들고 옵니다.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
 
 function init(){
   const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);document.body.insertAdjacentHTML('afterbegin',bonusSprite());
   fetch('hwatu.svg').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{spr.innerHTML=t}).catch(()=>{spr.innerHTML=HW.sprite(Engine.newDeck())});
   $('#fan').innerHTML=[[1,0],[3,0],[8,0],[11,0],[12,0]].map(([m],i)=>cardHTML(Engine.newDeck().find(c=>c.m===m&&c.t==='g'),'').replace('class="card f ','style="transform:rotate('+(i-2)*12+'deg)" class="card f ')).join('');
+  if(Settings.get('stake')!==Money.stake())Settings.set('stake',Money.stake());
+  $('#mStake').onclick=e=>{const b=e.target.closest('button[data-v]');if(b)setOpt('stake',JSON.parse(b.dataset.v))};
+  $('#bMore').onclick=()=>more($('#more').hidden);
+  document.addEventListener('click',e=>{if(!e.target.closest('#bMore'))more(false)});
+  for(const [id,t] of [['#oppCap',true],['#myCap',false]]){const el=$(id);el.onclick=()=>openCaps(t);el.onkeydown=e=>{if(e.key==='Enter')openCaps(t)}}
+  addEventListener('resize',()=>{if(ctx().S)fit()});
+  bindTalk();
   $('#m1').onclick=()=>Game.start(1);
   $('#m2').onclick=()=>Game.start(2);
   $('#mRule').onclick=$('#bRule').onclick=()=>panel(RULES(),[{t:'닫기',v:1}]);
@@ -345,7 +414,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,showResult,showNagari,showMenu,hideMenu,fullscreen,cardHTML,RULES,fmt,POINT,HOVER,
+return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,askBroke,showResult,showNagari,showMenu,hideMenu,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

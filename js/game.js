@@ -7,18 +7,18 @@
 var Game=(()=>{
 const TEST=!!(typeof window!=='undefined'&&window.__TEST);
 const sleep=ms=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
-let S=null,mode=1,nag=0,starter=0,waiting=false,GID=0,nextDeck=null;
+let S=null,mode=1,nag=0,starter=0,waiting=false,GID=0,nextDeck=null,stake=0;
 const names=()=>mode===1?['나','컴퓨터']:['1P','2P'];
 const isAI=p=>TEST||(mode===1&&p===1);
 const viewer=()=>mode===1?0:S.turn;
 const level=()=>Settings.get('aiLevel')||'normal';
-const ctx=()=>({S,mode,waiting,isAI,viewer,names,nag,starter});
+const ctx=()=>({S,mode,waiting,isAI,viewer,names,nag,starter,stake:stake||Money.stake()});
 async function emit(name,data){UI.render();await Hooks.emit(name,data)}
 
 async function newGame(){
   const g=++GID,E=async(n,d)=>{await emit(n,d);return g===GID};
   S=Engine.deal({starter,deck:nextDeck});nextDeck=null;
-  UI.sel=null;waiting=false;
+  UI.sel=null;waiting=false;stake=Money.stake();   // 판돈은 판을 시작할 때 정해진다
   if(mode===2&&Settings.get('cover')&&!TEST){
     await UI.askCover(starter,names());
     if(g!==GID)return;
@@ -167,11 +167,16 @@ async function endGame(w,extra={}){
   const res=Engine.settle(S,w,{...o,gukjin:gk});
   nag=0;starter=w;
   const D=Settings.data,Tt=mode===1?D.t1:D.t2;Tt[w]+=res.fin;Tt[1-w]-=res.fin;Settings.save();
+  const pay=TEST?null:Money.settle(mode,w,res.fin,stake);
   UI.render();
-  await Hooks.emit('gameEnd',{result:res});
+  await Hooks.emit('gameEnd',{result:res,pay});
   if(g!==GID)return;
   if(TEST){window.__onEnd&&window.__onEnd({w,fin:res.fin,rows:res.rows,mul:res.mul,kind:res.kind,result:res});return}
-  setTimeout(()=>{if(g!==GID)return;UI.showResult(res,names(),Tt,mode).then(v=>v?newGame():showMenu())},600);
+  setTimeout(()=>{if(g!==GID)return;UI.showResult(res,names(),pay,mode).then(v=>{
+    if(!v)return showMenu();
+    if(pay.bust)Money.refill(mode);   // 파산했으면 새로 받고 다음 판
+    newGame();
+  })},600);
 }
 async function nagari(){
   const g=GID;
@@ -182,7 +187,10 @@ async function nagari(){
   UI.showNagari(nag).then(v=>v?newGame():showMenu());
 }
 function showMenu(){GID++;S=null;waiting=false;UI.showMenu()}
-function start(m){mode=m;nag=0;starter=0;UI.hideMenu();newGame()}
+function start(m){
+  if(!Money.canPlay(m))return UI.askBroke(m).then(v=>{if(v){Money.refill(m);start(m)}else UI.showMenu()});
+  if(m===1)Money.refill(1);   // 상대가 파산해 있었으면 새로 채워 줌
+  mode=m;nag=0;starter=0;UI.hideMenu();newGame()}
 
 const api={ctx,start,showMenu,newGame,humanCard,playHuman,state:()=>S};
 if(TEST)window.__api={newGame,setMode:m=>{mode=m},state:()=>S,calc:Engine.calc,Engine,Hooks,
