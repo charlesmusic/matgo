@@ -16,7 +16,7 @@ if(/KAKAOTALK/i.test(navigator.userAgent))location.href='kakaotalk://web/openExt
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="맞고">
 <title>맞고</title>
-<meta name="claude:search" content="화투 일러스트로 두 사람이 치는 고스톱, 맞고 게임입니다. 혼자서 컴퓨터와 대결하거나 한 기기에서 두 사람이 번갈아 칠 수 있습니다. 초록 담요 판 위에 화투패가 놓이고 고·스톱, 쪽, 뻑, 자뻑, 쓰리뻑, 따닥, 폭탄, 흔들기, 총통, 조커, 피박, 광박을 지원합니다. 휴대폰 가로 화면과 PC 화면에 맞춰집니다.">
+<meta name="claude:search" content="화투 일러스트로 두 사람이 치는 고스톱, 맞고 게임입니다. 혼자서 컴퓨터와 대결합니다. 초록 담요 판 위에 화투패가 놓이고 고·스톱, 쪽, 뻑, 자뻑, 쓰리뻑, 따닥, 폭탄, 흔들기, 총통, 조커, 피박, 광박을 지원합니다. 휴대폰 가로 화면과 PC 화면에 맞춰집니다.">
 <style>
 :root{--u:1vh;--side:clamp(150px,20.5vw,380px);--seat:min(calc(var(--u)*33),13.5vw);--w:min(calc(var(--u)*14.4),6.4vw);--fw:min(calc(var(--u)*13),6.6vw);--cw:min(calc(var(--u)*11.2),5.2vw);--bw:min(calc(var(--u)*5.2),1.9vw);--gold:#ffd54f}
 @supports(height:1dvh){:root{--u:1dvh}}   /* 아이패드 사파리: 주소창을 뺀 실제 높이 */
@@ -335,6 +335,8 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .mbtns{display:flex;gap:clamp(8px,1.6vw,20px);flex-wrap:wrap;justify-content:center}
 .mbtns button{background:#fffaf0;color:#1b4d2c;border:0;border-radius:14px;padding:.45em 1.3em;font-size:clamp(17px,4.6vh,28px);font-weight:900;box-shadow:0 4px 0 #9e8f6a;min-height:48px;min-width:7em}
 .mbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 #9e8f6a}
+.mbtns button:disabled{background:#8d918d;color:#e3e5e3;box-shadow:0 4px 0 #6a6e6a;cursor:not-allowed;transform:none}
+.mbtns button:disabled small{color:#e3e5e3}
 .mbtns button small{display:block;font-size:max(11px,.5em);font-weight:600;color:#6d5c3d}
 .mbtns button.sub{background:#0005;color:#fff;box-shadow:none;border:1px solid #fff4;font-size:clamp(14px,3.4vh,19px);min-width:6.5em;min-height:44px;padding:.3em 1em}
 .mbtns button.opp{display:flex;align-items:center;gap:.5em;text-align:left}
@@ -452,7 +454,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
     <h1>맞고</h1>
     <div class="mbtns">
       <button id="m1">1인용<small>컴퓨터와 대결</small></button>
-      <button id="m2">2인용<small>한 기기에서 번갈아</small></button>
+      <button id="m2" disabled>2인용<small>개발중</small></button>
     </div>
     <div class="mbtns">
       <button id="mMe" class="sub opp"></button>
