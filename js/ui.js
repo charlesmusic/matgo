@@ -18,7 +18,14 @@ const ctx=()=>Game.ctx();
 
 /* ---------- 상대 캐릭터 (1인용) ---------- */
 const curChar=()=>CHARS.find(c=>c.id===+Settings.get('opp'))||CHARS[0];
-const fixN=N=>N&&N[1]==='컴퓨터'?[N[0],curChar().n]:N;   // '컴퓨터' → 고른 상대 이름
+/* 내 캐릭터(1P)와 닉네임. 2인용에서는 고른 상대 캐릭터가 2P */
+const meChar=()=>CHARS.find(c=>c.id===+Settings.get('me'))||CHARS[curChar().id===4?6:3];
+const charOf=p=>p===0?meChar():curChar();
+const clean=s=>String(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,8);
+const nick=k=>clean(Settings.get(k));
+const nameOf=(mode,p)=>mode===1?(p===0?nick('nick')||'나':curChar().n):(p===0?nick('nick')||'1P':nick('nick2')||'2P');
+/* game.js 의 ['나','컴퓨터'] / ['1P','2P'] → 닉네임·고른 상대 이름 */
+const fixN=N=>N&&N[1]==='컴퓨터'?[nameOf(1,0),nameOf(1,1)]:N&&N[0]==='1P'&&N[1]==='2P'?[nameOf(2,0),nameOf(2,1)]:N;
 
 function bonusSprite(){
   const card=(id,n,lab)=>`<symbol id="${id}" viewBox="0 0 153 238" preserveAspectRatio="none"><rect width="153" height="238" fill="#e8261c"/><rect x="8" y="8" width="137" height="222" rx="9" fill="#fff" stroke="#111" stroke-width="1.5"/><circle cx="76.5" cy="96" r="44" fill="#e8261c"/><circle cx="76.5" cy="96" r="36" fill="none" stroke="#fff" stroke-width="3"/><text x="76.5" y="118" font-size="62" text-anchor="middle" fill="#fff" font-weight="900" font-family="'Noto Serif KR','Batang',serif">${n}</text><text x="76.5" y="170" font-size="20" text-anchor="middle" fill="#111" font-weight="900" font-family="'Noto Serif KR','Batang',serif">${lab}</text><text x="76.5" y="206" font-size="19" text-anchor="middle" fill="#e8261c" font-weight="900" font-family="sans-serif" letter-spacing="2">JOKER</text></symbol>`;
@@ -80,11 +87,12 @@ function render(){
   if(!S)return;
   Hooks.emitSync('beforeRender',{});
   const v=viewer(),o=1-v;
-  const oc=$('#oppChar');
-  if(oc&&oc.querySelector){const solo=mode===1;oc.hidden=!solo;
-    if(solo){const ch=curChar(),im=oc.querySelector('img');
-      if(im.getAttribute('src')!==ch.img){im.src=ch.img;im.alt=ch.n}
-      oc.classList.toggle('turn',S.turn===1&&!S.over)}}
+  for(const [id,q] of [['#oppChar',o],['#meChar',v]]){
+    const oc=$(id);if(!oc||!oc.querySelector)continue;
+    const ch=charOf(q),im=oc.querySelector('img');oc.hidden=false;
+    if(im.getAttribute('src')!==ch.img){im.src=ch.img;im.alt=ch.n}
+    oc.classList.toggle('turn',S.turn===q&&!S.over);
+  }
   $('#oppHand').innerHTML=S.hands[o].map(()=>'<div class="card back"></div>').join('');
   $('#oppCap').innerHTML=capHTML(S.cap[o]);
   $('#myCap').innerHTML=capHTML(S.cap[v]);
@@ -123,27 +131,34 @@ function say(key,mood,ms=2300){
   clearTimeout(sayT);sayT=setTimeout(()=>{b.hidden=true},ms);
   if(mood){oc.classList.remove('joy','mad');void oc.offsetWidth;oc.classList.add(mood);clearTimeout(moodT);moodT=setTimeout(()=>oc.classList.remove('joy','mad'),1600)}
 }
-function hush(){clearTimeout(sayT);$('#oppSay').hidden=true;$('#oppChar').classList.remove('joy','mad')}
+let meT=0;
+function meMood(m){
+  if(TEST||ctx().mode!==1)return;
+  const e=$('#meChar');e.classList.remove('joy','mad');void e.offsetWidth;e.classList.add(m);clearTimeout(meT);meT=setTimeout(()=>e.classList.remove('joy','mad'),1600);
+}
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28?a:b};
+function hush(){clearTimeout(sayT);$('#oppSay').hidden=true;for(const i of ['#oppChar','#meChar'])$(i).classList.remove('joy','mad')}
 function bindTalk(){
   Hooks.on('deal',()=>{say('hi')});
   Hooks.on('turnStart',d=>{if(d.player===1&&Math.random()<.14)say('think','',1500)});
   Hooks.on('special',d=>{
     const me=d.player===1;
-    if(d.kind==='뻑')return say(me?'oops':'tease',me?'mad':'joy');
+    if(d.kind==='뻑'){if(!me)meMood('mad');return say(me?'oops':'tease',me?'mad':'joy')}
+    if(!me&&d.kind!=='보너스')meMood('joy');
     if(d.kind==='보너스'&&Math.random()<.6)return;
     say(me?'good':'bad',me?'joy':'mad');
   });
   Hooks.on('goDeclared',d=>{say(d.player===1?'go':'yougo',d.player===1?'joy':'')});
-  Hooks.on('gameEnd',d=>{const w=d.result.w===1,b=d.pay&&d.pay.bust;say(w?(b?'youbroke':'win'):(b?'broke':'lose'),w?'joy':'mad',4000)});
+  Hooks.on('gameEnd',d=>{meMood(d.result.w===0?'joy':'mad');const w=d.result.w===1,b=d.pay&&d.pay.bust;say(w?(b?'youbroke':'win'):(b?'broke':'lose'),w?'joy':'mad',4000)});
 }
 /* ---------- 먹은 패 크게 보기 ---------- */
 function openCaps(top){
-  const {S,viewer,names}=ctx();if(!S)return;
+  const {S,viewer,names,mode}=ctx();if(!S)return;
   const p=top?1-viewer():viewer(),cs=S.cap[p],ot=S.cap[1-p],r=calc(cs);
   const G=k=>cs.filter(c=>c.t===k),piN=cs.reduce((a,c)=>a+(c.t==='p'?c.pi:0),0);
   const set=(n,f)=>{const a=cs.filter(f).length,b=ot.filter(f).length;return `<span class="${a===3?'on':b?'x':a===2?'near':''}">${n} ${a}/3</span>`};
   const row=(k,n,cnt,pt)=>`<div><h4>${n} ${cnt}장<small>${pt}점</small></h4><div class="cs">${G(k).sort((a,b)=>b.pi-a.pi).map(c=>cardHTML(c)).join('')||'<small>아직 없어요</small>'}</div></div>`;
-  panel(`<div class="shd"><h2>${names()[p]==='나'?'내가':names()[p]} 먹은 패 · ${r.total}점</h2><button type="button" class="sbtn gray" data-close>닫기</button></div>
+  panel(`<div class="shd"><h2>${mode===1&&p===0?'내가':names()[p]+josa(names()[p],'이','가')} 먹은 패 · ${r.total}점</h2><button type="button" class="sbtn gray" data-close>닫기</button></div>
 <div class="sets">${set('고도리',c=>c.s==='godori')}${set('홍단',c=>c.s==='hong')}${set('청단',c=>c.s==='cheong')}${set('초단',c=>c.s==='cho')}</div>
 <div class="cv">${row('g','광',r.gN,r.gp)}${row('y','열끗',G('y').length,r.yp)}${row('t','띠',r.tN,r.tp)}${row('p','피',piN,r.pp)}</div>`,[],'wide');
 }
@@ -195,7 +210,7 @@ function askGo(sc,goN){
   const left=S.hands[p].length;
   const warn=opp>=5?`상대가 벌써 ${opp}점! 고 했다가 상대가 나면 <b>고박</b> — 내가 ×2로 물어요.`:`고 했다가 상대가 먼저 나면 <b>고박</b> — 상대 점수 ×2를 내가 물어요.`;
   return ask(`<h2>${sc}점! 고? 스톱?</h2>
-<div class="gs"><div>지금 ${N[p]==='나'?'내':N[p]} 점수<b>${sc}점</b>${S.go[p]?`<small>${S.go[p]}고 중</small>`:'<small>&nbsp;</small>'}</div><div>스톱하면<b>${stop!=null?stop:sc}점</b><small>${capped?'+'+Money.fmt(lim)+(allin?' 올인!':' 한도'):'+'+won(fs)}</small></div><div class="opp">${N[o]} 점수<b>${opp}점</b><small>남은 패 ${left}장</small></div></div>
+<div class="gs"><div>지금 ${mode===1?'내':N[p]} 점수<b>${sc}점</b>${S.go[p]?`<small>${S.go[p]}고 중</small>`:'<small>&nbsp;</small>'}</div><div>스톱하면<b>${stop!=null?stop:sc}점</b><small>${capped?'+'+Money.fmt(lim)+(allin?' 올인!':' 한도'):'+'+won(fs)}</small></div><div class="opp">${N[o]} 점수<b>${opp}점</b><small>남은 패 ${left}장</small></div></div>
 <p class="gsl">고 하면 → ${add}</p><div class="warn${opp>=5?' hi':''}">⚠ ${warn}</div>`,
     [{t:`고! (${nx}고)`,v:true,cls:'red'},{t:'스톱',v:false}]);
 }
@@ -283,24 +298,46 @@ function settingsHTML(){
   const inGame=!!(ctx().S&&$('#menu').style.display==='none');
   const rows=OPTS.map(([k,l,sub,vals])=>`<div class="so"><div class="lb">${l}${sub?`<small>${sub}</small>`:''}</div>${segHTML(k,l,vals)}</div>`).join('');
   const ch=curChar(),oppRow=`<div class="so"><div class="lb">상대 고르기<small>1인용 컴퓨터 캐릭터</small></div><button type="button" class="pickb" data-pick="settings"><img src="${ch.img}" alt="">${ch.n}</button></div>`;
-  return `<div class="shd"><h2>설정</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="sg">${oppRow}${rows}<div class="so"><div class="lb">기록 초기화<small>돈·판 수·최고 점수</small></div><div class="rst" id="rstBox"><button type="button" id="rstGo">초기화</button></div></div></div>
+  const mc=meChar(),meRow=`<div class="so"><div class="lb">내 모습<small>캐릭터·닉네임</small></div><button type="button" class="pickb" data-pickme><img src="${mc.img}" alt="">${nick('nick')||mc.n}</button></div>`;
+  return `<div class="shd"><h2>설정</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="sg">${meRow}${oppRow}${rows}<div class="so"><div class="lb">기록 초기화<small>돈·판 수·최고 점수</small></div><div class="rst" id="rstBox"><button type="button" id="rstGo">초기화</button></div></div></div>
 <p class="snote">바뀐 설정은 바로 저장됩니다. 판돈·조커·피 뺏기는 ${inGame?'<b>다음 판부터</b>':'새 판부터'} 적용돼요.</p>`;
 }
 function openSettings(){
   return panel(settingsHTML(),[],'wide');
 }
 let pickFrom='menu';
+/* 내 모습: 캐릭터와 닉네임 */
+function openMe(){
+  const cur=meChar().id,op=curChar().id;
+  return panel(`<div class="shd"><h2>내 모습</h2><label class="nick">닉네임<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="나" value="${nick('nick')}"></label><button type="button" class="sbtn" data-close>완료</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-me="${c.id}" aria-pressed="${c.id===cur}" ${c.id===op?'disabled':''}><img src="${c.img}" alt="">${c.id===op?'지금 상대':c.n}</button>`).join('')}</div>`,[],'wide');
+}
+/* 이름이나 모습이 바뀌면 보이는 곳을 모두 새로 그린다 */
+function refreshWho(){oppBtn();if($('#menu').style.display!=='none')menuRecords();if(ctx().S)render()}
+/* 게임 끝내기: 앱 창을 닫아 보고, 브라우저가 막으면 마침 화면을 보여 준다 */
+async function exitGame(){
+  if(!await panel('<h2>게임을 끝낼까요?</h2><p>돈과 기록은 저장되어 있어요.</p>',[{t:'끝내기',v:1,cls:'red'},{t:'계속하기',v:0,cls:'gray'}]))return;
+  try{Sound.bgm(null)}catch(e){}
+  const b=$('#bye');b.querySelector('img').src=meChar().img;
+  b.querySelector('p').innerHTML=`${nick('nick')?nick('nick')+'님, ':''}남은 돈 <b>${Money.fmt(Money.get(1,0))}</b><br>휴대폰의 홈 버튼이나 뒤로 버튼으로 나가시면 돼요.`;
+  b.hidden=false;
+  try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
+  try{window.close()}catch(e){}
+}
 function openPicker(from){
   pickFrom=from;const cur=curChar().id;
-  return panel(`<div class="shd"><h2>상대 고르기</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-opp="${c.id}" aria-pressed="${c.id===cur}"><img src="${c.img}" alt="">${c.n}${Money.trophies()[c.id]?`<i class="tro" title="${c.item[1]}">${c.item[0]}</i>`:''}</button>`).join('')}</div>`,[],'wide');
+  return panel(`<div class="shd"><h2>상대 고르기</h2><label class="nick">2인용 이름<input id="nk2" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="2P" value="${nick('nick2')}"></label><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-opp="${c.id}" aria-pressed="${c.id===cur}" ${c.id===meChar().id?'disabled':''}><img src="${c.img}" alt="">${c.id===meChar().id?'내 캐릭터':c.n}${Money.trophies()[c.id]?`<i class="tro" title="${c.item[1]}">${c.item[0]}</i>`:''}</button>`).join('')}</div>`,[],'wide');
 }
 const pickOpp=()=>openPicker('event');   // 고르면 1, 닫으면 0
-function oppBtn(){const b=$('#mOpp');if(!b)return;const ch=curChar();b.innerHTML=`<img src="${ch.img}" alt=""><span>상대<small>${ch.n}</small></span>`}
+function oppBtn(){const b=$('#mOpp');if(!b)return;const ch=curChar();b.innerHTML=`<img src="${ch.img}" alt=""><span>상대<small>${ch.n}</small></span>`;
+  const m=meChar();$('#mMe').innerHTML=`<img src="${m.img}" alt=""><span>나<small>${nick('nick')||m.n}</small></span>`}
 function settingsClick(e){
   if(e.target.closest('[data-close]'))return closePanel(0);
   {
     const pk=e.target.closest('[data-pick]');
     if(pk){openPicker(pk.dataset.pick);return}
+    if(e.target.closest('[data-pickme]')){openMe();return}
+    const mb=e.target.closest('[data-me]');
+    if(mb){Settings.set('me',+mb.dataset.me);mb.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===mb));refreshWho();return}
     const op=e.target.closest('[data-opp]');
     if(op){Settings.set('opp',+op.dataset.opp);oppBtn();
       if($('#menu').style.display!=='none')menuRecords();
@@ -327,7 +364,7 @@ function recCard(title,sub,T,N,st,mode){
 }
 function menuRecords(){
   const D=Settings.data,st=loadStats();
-  $('#mTot').innerHTML=recCard('1인용 기록','나 vs '+curChar().n,D.t1,['나',curChar().n],st[1],1)+recCard('2인용 기록','1P vs 2P',D.t2,['1P','2P'],st[2],2);
+  $('#mTot').innerHTML=recCard('1인용 기록',nameOf(1,0)+' vs '+curChar().n,D.t1,[nameOf(1,0),curChar().n],st[1],1)+recCard('2인용 기록',nameOf(2,0)+' vs '+nameOf(2,1),D.t2,[nameOf(2,0),nameOf(2,1)],st[2],2);
 }
 function showMenu(){
   $('#modal').className='hide';$('#modal').innerHTML='';closePanel();$('#menu').style.display='flex';
@@ -368,6 +405,12 @@ function init(){
   $('#m2').onclick=()=>Game.start(2);
   $('#mRule').onclick=$('#bRule').onclick=()=>panel(RULES(),[{t:'닫기',v:1}]);
   $('#mSet').onclick=$('#bSet').onclick=()=>openSettings();
+  if(!CHARS.some(c=>c.id===+Settings.get('me')))Settings.set('me',meChar().id);
+  $('#mMe').onclick=()=>openMe();
+  $('#mExit').onclick=exitGame;
+  $('#bye button').onclick=()=>{$('#bye').hidden=true;Hooks.emitSync('menuShown',{})};
+  $('#sheet').addEventListener('input',e=>{const k={nk1:'nick',nk2:'nick2'}[e.target.id];if(k){Settings.set(k,clean(e.target.value));refreshWho()}});
+  $('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^nk/.test(e.target.id))e.target.blur()});
   $('#mOpp').onclick=()=>openPicker('menu');oppBtn();
   /* 홈 화면 앱 설치 버튼: Chrome이 설치 가능하다고 알려 줄 때만 보임 */
   let instEvt=null;const ib=$('#mInstall');
@@ -413,7 +456,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,pickOpp,showResult,showNagari,showMenu,hideMenu,fullscreen,cardHTML,RULES,say,HOVER,
+return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,pickOpp,showResult,showNagari,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

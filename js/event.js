@@ -12,9 +12,9 @@ const snd=(n,o)=>{try{Sound.play(n,o)}catch(e){}},say=t=>{try{Sound.say(t)}catch
 const W=1e4,char=()=>CHARS.find(c=>c.id===+Settings.get('opp'))||CHARS[0];
 
 /* 장면 하나 그리기. btns: [{t,sub,v,cls,off}] */
-function draw({tone='',ch,mood='',line,title,body='',btns=[]}){
+function draw({tone='',me='',ch,mood='',line,title,body='',btns=[]}){
   const e=el();e.hidden=false;e.className=tone;
-  e.innerHTML=`<div class="evL">${ch?`<div class="evSay">${line||''}</div><img class="${mood}" src="${ch.img}" alt="${ch.n}">`:`<div class="evBig">💸</div>`}</div>
+  e.innerHTML=`<div class="evL">${ch?`<div class="evSay">${line||''}</div><img class="${mood}" src="${ch.img}" alt="${ch.n}">${me?`<img class="evMe ${me}" src="${UI.meChar().img}" alt="나">`:''}`:`<div class="evBig">💸</div>`}</div>
 <div class="evR"><h2>${title}</h2>${body}<div class="evB">${btns.map((b,i)=>`<button type="button" data-i="${i}" class="${b.cls||''}" ${b.off?'disabled':''}>${b.t}${b.sub?`<small>${b.sub}</small>`:''}</button>`).join('')}</div></div>`;
   return new Promise(res=>{e.onclick=x=>{const b=x.target.closest('.evB button');if(b&&!b.disabled){e.onclick=null;res(btns[+b.dataset.i].v)}}});
 }
@@ -59,11 +59,11 @@ const josa=(w,a,b)=>((w.charCodeAt(w.length-1)-0xAC00)%28)?a:b;
 
 /* ---------- 내 파산 ---------- */
 async function meBust(mode,p){
-  const ch=mode===1?char():null,who=mode===1?'':`${p+1}P `;
+  const ch=mode===1?char():null,who=mode===1?'':UI.nameOf(2,p)+' ';
   let first=true;
   for(;;){
     const debt=mode===1?Money.debt():0;
-    const q=draw({tone:'lose',ch,mood:'joy',line:ch?pick(ch.youbroke):'',title:`${who}<b>파산…</b>`,
+    const q=draw({tone:'lose',me:'sad',ch,mood:'joy',line:ch?pick(ch.youbroke):'',title:`${who}<b>파산…</b>`,
       body:`<p>${who?who+'돈이':'돈이'} 한 푼도 없어요. 어떻게 마련할까요?</p>`,
       btns:[{t:'🙏 싹싹 빌기',sub:'5초 연타! 200만~600만원',v:'beg'},
         {t:'🎴 마지막 한 장',sub:'운에 맡기기! 100만~1,000만원',v:'draw'},
@@ -84,7 +84,7 @@ async function meBust(mode,p){
 async function beg(ch){
   const N=40,D=5000;let n=0,t0=0,over=false;
   const amt=()=>200+Math.round(Math.min(N,n)/N*40)*10;
-  const d=draw({tone:'lose',ch,line:ch?'어디 한번 빌어 봐~':'',title:'싹싹 빌기',
+  const d=draw({tone:'lose',me:'bow',ch,line:ch?'어디 한번 빌어 봐~':'',title:'싹싹 빌기',
     body:`<button type="button" id="evTap">🙏<small>여기를 마구 누르세요!</small></button><div class="evBar"><i></i></div><p id="evT">누르기 시작하면 5초</p>`});
   const tap=$$('#evTap');
   await new Promise(done=>{
@@ -129,7 +129,7 @@ async function lastCard(ch){
 }
 async function loan(ch){
   const L=Money.LOAN;
-  const v=await draw({tone:'lose',ch,mood:'joy',line:ch.lend,title:'차용증',
+  const v=await draw({tone:'lose',me:'bow',ch,mood:'joy',line:ch.lend,title:'차용증',
     body:`<div class="evNote"><p>일금 <b>${Money.fmt(L.get)}</b>을 빌립니다.</p><p>갚을 돈은 <b>${Money.fmt(L.owe)}</b>이고, 이길 때마다 딴 돈의 30%로 갚겠습니다.</p><span class="stamp" hidden>印</span></div>`,
     btns:[{t:'도장 찍기',v:1,cls:'red'},{t:'그만두기',v:0,cls:'gray'}]});
   if(!v)return 0;

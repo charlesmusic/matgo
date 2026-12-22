@@ -72,7 +72,7 @@ button{font:inherit;cursor:pointer}
 @keyframes oppJoy{0%,100%{transform:translateX(-50%)}40%{transform:translateX(-50%) translateY(-6%) scale(1.05)}}
 #oppChar.mad img{animation:oppMad .12s linear 7}
 @keyframes oppMad{0%,100%{transform:translateX(-50%)}25%{transform:translateX(-53%) rotate(-1.5deg)}75%{transform:translateX(-47%) rotate(1.5deg)}}
-#oppSay{position:absolute;z-index:3;left:5px;right:5px;bottom:calc(var(--bw)*1.6 + 9px);background:#fffdf5;color:#2b1a0a;border-radius:12px;padding:.3em .5em;font-size:clamp(13px,3.7vh,20px);font-weight:800;line-height:1.25;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.5);animation:sayIn .2s ease-out;word-break:keep-all;pointer-events:none}
+#oppSay{position:absolute;z-index:3;left:5px;right:5px;bottom:4px;background:#fffdf5;color:#2b1a0a;border-radius:12px;padding:.3em .5em;font-size:clamp(13px,3.7vh,20px);font-weight:800;line-height:1.25;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.5);animation:sayIn .2s ease-out;word-break:keep-all;pointer-events:none}
 #oppSay[hidden]{display:none}
 #oppSay::before{content:'';position:absolute;top:-9px;left:50%;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fffdf5}
 @keyframes sayIn{from{transform:scale(.7);opacity:0}}
@@ -119,11 +119,18 @@ button{font:inherit;cursor:pointer}
 .fg.hl .card{box-shadow:0 0 0 3px #ffeb3b,0 0 14px #ffeb3b}
 .fg .pk{position:absolute;top:-.2em;left:50%;transform:translate(-50%,-50%);background:#e53935;color:#fff;font-size:clamp(10px,1.6vh,14px);padding:0 .5em;border-radius:8px;z-index:3}
 .fg .pk{font-size:clamp(11px,1.6vh,14px)}
-#tools{flex:none;position:relative;z-index:6;display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#tools button{background:rgba(28,17,8,.85);color:#fff;border:1px solid #fff4;border-radius:9px;font-size:clamp(13px,3.3vh,17px);font-weight:700;padding:0 .3em;min-height:44px;white-space:nowrap}
+#meStage{flex:none;position:relative;height:max(17vh,52px);margin:0 0 -4px}
+#meChar{position:absolute;left:-4px;top:0;bottom:-6px;width:70%;overflow:hidden;transform:scaleX(-1);pointer-events:none}
+#meChar img{position:absolute;top:0;left:50%;height:calc(var(--side)*1.16);transform:translateX(-50%);transform-origin:50% 90%;filter:sepia(.08) drop-shadow(0 3px 6px rgba(20,10,2,.65))}
+#meChar.turn img{filter:drop-shadow(0 0 6px rgba(255,213,79,.95))}
+#meChar.joy img{animation:oppJoy .5s ease-in-out 3}
+#meChar.mad img{animation:oppMad .12s linear 7}
+#tools{position:absolute;right:0;bottom:8px;width:42%;z-index:6}
+#tools button{width:100%;background:rgba(28,17,8,.88);color:#fff;border:1px solid #fff5;border-radius:9px;font-size:clamp(13px,3.3vh,17px);font-weight:700;padding:0 .3em;min-height:44px;white-space:nowrap}
 #tools button:hover{background:#4a2f18}
 #tools button.off{color:#ffab91;border-color:#ffab9166}
-#more{position:absolute;right:0;bottom:calc(100% + 5px);width:100%;display:grid;gap:5px;padding:6px;border-radius:12px;background:#1c1108;border:2px solid #c9a063;box-shadow:0 8px 24px #000c}
+#more{position:absolute;right:0;bottom:calc(100% + 6px);width:236px;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px;border-radius:12px;background:#1c1108;border:2px solid #c9a063;box-shadow:0 8px 24px #000c}
+#more #bMenu{grid-column:1/-1;background:#7f1d1d}
 #more[hidden]{display:none}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ff9800;outline-offset:2px}
 </style>
@@ -138,7 +145,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ff9800;outline-
   <div id="side">
     <div id="oppStage"><div id="oppChar" hidden><img alt=""></div><div class="hand opp" id="oppHand"></div><div id="oppSay" role="status" hidden></div></div>
     <div class="info" id="oppInfo"></div>
-    <div id="tools"><button id="bMore" aria-expanded="false">메뉴</button><button id="bSnd" aria-pressed="true">소리 켬</button><div id="more" hidden><button id="bSet">설정</button><button id="bRule">규칙</button><button id="bFull">전체화면</button><button id="bMenu">나가기</button></div></div>
+    <div id="meStage"><div id="meChar"><img alt=""></div><div id="tools"><button id="bMore" aria-expanded="false">메뉴</button><div id="more" hidden><button id="bSnd" aria-pressed="true">소리 켬</button><button id="bSet">설정</button><button id="bRule">규칙</button><button id="bFull">전체화면</button><button id="bMenu">첫 화면으로 나가기</button></div></div></div>
     <div class="info" id="myInfo"></div>
   </div>
 </div>
@@ -194,6 +201,16 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .rules{text-align:left;font-size:.9em}
 .rules h3{margin:.8em 0 .2em;font-size:1.05em;color:#2e7d32}
 .rules ul{margin:.2em 0;padding-left:1.2em}
+/* 이름 입력 · 나가기 화면 */
+.nick{display:flex;align-items:center;gap:.5em;font-weight:800;flex:1;justify-content:flex-end;font-size:15px}
+.nick input{width:9.5em;min-width:0;min-height:44px;border:2px solid #b9a885;border-radius:10px;padding:0 .6em;font:inherit;font-size:16px;background:#fff;color:#222;-webkit-user-select:text;user-select:text}
+.pk-grid button:disabled{opacity:.42;cursor:default}
+#bye{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#fff;padding:12px;background:linear-gradient(rgba(14,8,4,.84),rgba(14,8,4,.93)),url(bg.jpg) center/cover}
+#bye[hidden]{display:none}
+#bye img{height:38vh}
+#bye h2,#bye p{margin:0}
+#bye p{line-height:1.5}
+#bye button{margin-top:6px;border:0;border-radius:12px;background:#ffd54f;color:#3b2410;font-weight:900;font-size:18px;min-height:48px;padding:0 1.6em}
 /* 파산 이벤트 */
 #event{position:fixed;inset:0;z-index:42;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:2vw;padding:0 3vw;overflow:hidden;color:#fff;background:radial-gradient(ellipse 34% 70% at 24% 62%,rgba(255,224,150,.42),transparent 70%),linear-gradient(rgba(14,8,4,.84),rgba(14,8,4,.93)),url(bg.jpg) center/cover}
 #event[hidden]{display:none}
@@ -202,6 +219,8 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .evL img{height:min(80vh,36vw);max-width:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;filter:drop-shadow(0 6px 14px #000)}
 .evSay{position:absolute;z-index:2;top:3vh;left:0;right:0;margin:auto;width:fit-content;max-width:100%;background:#fffdf5;color:#2b1a0a;border-radius:14px;padding:.35em .8em;font-weight:800;font-size:clamp(14px,4.4vh,24px);line-height:1.3;text-align:center;word-break:keep-all;box-shadow:0 3px 10px #000a;animation:sayIn .25s ease-out}
 .evSay::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fffdf5}
+.evMe{position:absolute;z-index:3;right:-4%;bottom:0;transform-origin:50% 100%;height:min(46vh,22vw)!important}
+.evMe.bow{animation:evBeg .6s ease-in-out infinite!important}
 .evBig{font-size:42vh;align-self:center}
 .evR{position:relative;z-index:2;align-self:center;text-align:center;max-height:100vh;overflow:auto;padding:6px 4px}
 .evR h2{margin:0;font-size:clamp(24px,8.6vh,58px);font-weight:900;line-height:1.15;word-break:keep-all;animation:evStamp .4s ease-out}
@@ -284,6 +303,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 @media (max-height:520px){.box h2{font-size:20px;margin-bottom:.2em}.btns{margin-top:8px}.btns button{font-size:16px}.seg button{min-height:44px}.so{padding:1px 0}.sg{gap:2px 18px}.box{font-size:14px}}
 </style>
 <div id="toast"></div>
+<div id="bye" hidden><img alt=""><h2>오늘 판은 여기까지!</h2><p></p><button type="button">다시 치기</button></div>
 <div id="event" role="dialog" aria-modal="true" hidden></div>
 <div id="modal" class="hide"></div>
 <div id="sheet" class="hide" role="dialog" aria-modal="true"></div>
@@ -360,9 +380,13 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
       <button id="m2">2인용<small>한 기기에서 번갈아</small></button>
     </div>
     <div class="mbtns">
-      <button id="mRule" class="sub">규칙 보기</button>
-      <button id="mSet" class="sub">설정</button>
+      <button id="mMe" class="sub opp"></button>
       <button id="mOpp" class="sub opp"></button>
+    </div>
+    <div class="mbtns">
+      <button id="mRule" class="sub">규칙</button>
+      <button id="mSet" class="sub">설정</button>
+      <button id="mExit" class="sub">나가기</button>
       <button id="mInstall" class="install" hidden>📲 앱으로 설치<small>홈 화면에서 전체 화면으로</small></button>
     </div>
     <div id="mStake"></div>
