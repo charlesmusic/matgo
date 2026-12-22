@@ -62,12 +62,12 @@ async function meBust(mode,p){
   const ch=char(),who='';
   let first=true;
   for(;;){
-    const debt=mode===1?Money.debt():0;
+    const debt=Money.debt();
     const q=draw({tone:'lose',me:'sad',ch,mood:'joy',line:ch?pick(ch.youbroke):'',title:`${who}<b>파산…</b>`,
       body:`<p>${who?who+'돈이':'돈이'} 한 푼도 없어요. 어떻게 마련할까요?</p>`,
       btns:[{t:'🙏 싹싹 빌기',sub:'5초 연타! 200만~600만원',v:'beg'},
         {t:'🎴 마지막 한 장',sub:'운에 맡기기! 100만~1,000만원',v:'draw'},
-        ...(mode!==1?[]:[{t:'📜 꿔 쓰기',sub:debt?`빚 ${Money.fmt(debt)}부터 갚아야 해요`:'1,000만원 · 이자가 세요',v:'loan',off:!!debt}]),
+        {t:'📜 꿔 쓰기',sub:debt?`빚 ${Money.fmt(debt)}부터 갚아야 해요`:'1,000만원 · 이자가 세요',v:'loan',off:!!debt},
         {t:'메뉴',v:0,cls:'gray'}]});
     if(first){snd('lose');say('파산!');rain('🍂',12);first=false}
     const v=await q;

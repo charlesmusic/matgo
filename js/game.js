@@ -177,6 +177,7 @@ async function endGame(w,extra={}){
   nag=0;starter=w;
   const D=Settings.data,Tt=mode===1?D.t1:D.t2;Tt[w]+=res.fin;Tt[1-w]-=res.fin;Settings.save();
   const pay=TEST?null:Money.settle(mode,w,res.fin,stake);
+  if(net()&&!pay.again)Net.record(w,pay.pay);
   UI.render();
   await Hooks.emit('gameEnd',{result:res,pay});
   if(g!==GID)return;
@@ -184,7 +185,7 @@ async function endGame(w,extra={}){
   setTimeout(()=>{if(g!==GID)return;UI.showResult(res,names(),pay,mode).then(v=>{
     if(!v)return showMenu();
     if(net()){
-      if(!pay.bust||pay.loser===1)return Net.ready(pay.bust?'파산해서 판돈을 마련하고 있어요.':'');
+      if(!pay.bust||pay.loser===1||Money.get(2,0)>0)return Net.ready(pay.bust&&pay.loser===1?'파산해서 판돈을 마련하고 있어요.':'');
       return BustEvent.run(2,0).then(v=>{if(g===GID)v?Net.ready():showMenu()});
     }
     if(pay.bust)return bustThen(mode,pay.loser,newGame);   // 파산 이벤트를 끝내야 다음 판

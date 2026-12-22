@@ -119,9 +119,10 @@ function begin(g){
   const all={};Engine.newDeck().concat(Engine.jokers(3)).forEach(c=>all[c.id]=c);
   let d=String(g.deck).split(',').map(i=>all[+i]);
   if(role==='g')d=d.slice(10,20).concat(d.slice(0,10),d.slice(20));
+  const gid=[code,g.n,String(g.deck).slice(0,40)].join(':');
   boxClose();UI.closePanel();
   Game.startNet({deck:d,starter:role==='h'?+g.st:1-g.st,nag:g.nag|0,stake:+room.set.stake||Money.STAKES[0][0],
-    joker:room.set.joker|0,jokerSteal:!!room.set.steal,money:role==='h'?[won(g.hm),won(g.gm)]:[won(g.gm),won(g.hm)]});
+    joker:room.set.joker|0,jokerSteal:!!room.set.steal,money:role==='h'?[won(g.hm),won(g.gm),gid]:[won(g.gm),won(g.hm),gid]});
   bar();
 }
 
@@ -181,11 +182,35 @@ function leave(menu){
     const r=room||{},alone=!r.g||!!(r.bye&&r.bye[other(role)]);
     (alone&&r.h?B.set(path(),null):B.update(path(),{['bye/'+role]:true,['on/'+role]:null})).catch(()=>{});
   }
-  save(null);cur=null;waits=[];lounge=false;boxClose();bar();
+  save(null);Money.setTwo(null);cur=null;waits=[];lounge=false;boxClose();bar();
   if(menu)Game.showMenu();
 }
 /* 안내를 보여 주고 메뉴로 */
 function gone(msg){leave();box(`<h2>${msg}</h2>`,[{t:'메뉴로',f:()=>{boxClose();Game.showMenu()}}])}
+
+/* ---------- 친구별 전적 ----------
+ * Settings.data.friends = [{ids:[기기 번호…], n:이름, c:캐릭터, w:이긴 판, l:진 판, m:딴 돈-잃은 돈, t:마지막}]
+ * 같은 기기이거나 닉네임이 같으면 같은 친구로 본다(친구가 휴대폰을 바꿔도 이어지게) */
+const friends=()=>Array.isArray(Settings.data.friends)?Settings.data.friends:(Settings.data.friends=[]);
+function friend(){
+  const o=opp(),n=clean(o.nick),L=friends();
+  return L.find(f=>f.ids.includes(o.uid))||(n&&L.find(f=>f.n===n))||null;
+}
+function record(w,pay){
+  const o=opp();if(!o.uid)return;
+  let f=friend();if(!f){f={ids:[],w:0,l:0,m:0};friends().push(f)}
+  if(!f.ids.includes(o.uid))f.ids=f.ids.concat(o.uid).slice(-5);
+  f.n=clean(o.nick)||oppChar().n;f.c=oppChar().id;f.t=Date.now();
+  if(w===0){f.w++;f.m+=pay}else{f.l++;f.m-=pay}
+  Settings.data.friends=friends().sort((a,b)=>b.t-a.t).slice(0,50);Settings.save();
+}
+const score=f=>f?`${f.w}승 ${f.l}패`:'';
+const versus=()=>live?score(friend()):'';
+function openFriends(){
+  const L=friends(),sum=f=>`<b class="${f.m<0?'neg':'pos'}">${f.m>0?'+':''}${Money.fmt(f.m)}</b>`;
+  const day=t=>{const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일`};
+  return UI.panel(`<div class="shd"><h2>친구별 전적</h2><button type="button" class="sbtn gray" data-close>닫기</button></div>${L.length?`<div class="frs">${L.map(f=>`<div><img src="${(CHARS.find(c=>c.id===f.c)||CHARS[0]).img}" alt=""><span><b>${clean(f.n)}</b><small>마지막 ${day(f.t)}</small></span><span class="fs"><b>${score(f)}</b>${sum(f)}</span></div>`).join('')}</div>`:'<p>아직 친구와 친 판이 없어요.<br>2인용에서 친구를 초대해 보세요.</p>'}`,[]);
+}
 
 /* ---------- 화면 ---------- */
 let boxOn=false,loungeMsg='';
@@ -200,7 +225,7 @@ function waiting(){
   const out={t:'나가기',cls:'gray',f:()=>leave(true)},s=room&&room.set,has=room&&room[other(role)],k=[code,!!has,oppWas,loungeMsg,curN].join();
   if(boxOn&&shown===k)return;shown=k;
   if(!has)return box(`<h2>방 번호</h2><div class="ncode">${code}</div><p>친구가 이 번호로 들어오면 바로 시작해요.${s?`<br>1점당 ${Money.fmt(s.stake)} · 조커 ${s.joker?s.joker+'장':'없음'}`:''}</p>`,[{t:'카톡으로 초대',f:invite},out]);
-  box(`<h2>${names()[1]}님을 기다리는 중…</h2><img class="nface" src="${oppChar().img}" alt=""><p>${!oppWas?'연결이 끊겼어요. 돌아오면 이어서 해요.':loungeMsg||'준비되면 바로 시작해요.'}</p>`,[out]);
+  box(`<h2>${names()[1]}님을 기다리는 중…</h2><img class="nface" src="${oppChar().img}" alt=""><p>${!oppWas?'연결이 끊겼어요. 돌아오면 이어서 해요.':loungeMsg||'준비되면 바로 시작해요.'}${versus()?`<br>지금까지 내가 <b>${versus()}</b>`:''}</p>`,[out]);
 }
 async function invite(b){
   const url=SITE+'?r='+code,text=`맞고 한 판 어때요? 방 번호 ${code}`;
@@ -230,6 +255,6 @@ function fromLink(){
   UI.panel(`<h2>맞고 초대가 왔어요!</h2><p>방 번호 <b>${m[1]}</b></p>${nameBox()}<div class="btns"><button type="button" id="nGo">들어가기</button></div>`,[]);
   $('#nGo').onclick=()=>join(m[1]);
 }
-return {open,join,fromLink,decide,ready,leave,names,oppChar,active:()=>live,fast:()=>live&&log['m'+K]!==undefined,
+return {record,friends,score,versus,openFriends,open,join,fromLink,decide,ready,leave,names,oppChar,active:()=>live,fast:()=>live&&log['m'+K]!==undefined,
   _:{state:()=>({code,role,curN,K,cur:cur&&cur.kind,log,room})}};
 })();
