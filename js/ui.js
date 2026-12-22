@@ -301,6 +301,11 @@ function init(){
   $('#mRule').onclick=$('#bRule').onclick=()=>panel(RULES(),[{t:'닫기',v:1}]);
   $('#mSet').onclick=$('#bSet').onclick=()=>openSettings();
   $('#mOpp').onclick=()=>openPicker('menu');oppBtn();
+  /* 홈 화면 앱 설치 버튼: Chrome이 설치 가능하다고 알려 줄 때만 보임 */
+  let instEvt=null;const ib=$('#mInstall');
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(ib)ib.hidden=false});
+  addEventListener('appinstalled',()=>{instEvt=null;if(ib)ib.hidden=true});
+  if(ib)ib.onclick=async()=>{if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;ib.hidden=true};
   /* fx.js 등 다른 화면도 Game.ctx().names() 로 이름을 읽으므로, 여기서 '컴퓨터'를 고른 상대 이름으로 바꿔 준다 */
   if(typeof Game!=='undefined'&&Game.ctx&&!Game.ctx.__opp){const raw=Game.ctx;Game.ctx=()=>{const c=raw(),n0=c.names;return Object.assign({},c,{names:()=>fixN(n0())})};Game.ctx.__opp=1}
   /* 판 위 '소리' 버튼: 효과음·음성·배경음악을 한꺼번에 끄고, 다시 켜면 끄기 전 상태로 */

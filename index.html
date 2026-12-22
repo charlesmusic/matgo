@@ -225,6 +225,8 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .mbtns button small{display:block;font-size:max(11px,.5em);font-weight:600;color:#6d5c3d}
 .mbtns button.sub{background:#0005;color:#fff;box-shadow:none;border:1px solid #fff4;font-size:clamp(14px,3.4vh,19px);min-width:6.5em;min-height:44px;padding:.3em 1em}
 .mbtns button.opp{display:flex;align-items:center;gap:.5em;text-align:left}
+.mbtns button.install{background:#ffd54f;color:#3b2410;box-shadow:0 4px 0 #b28704;font-size:clamp(14px,3.6vh,19px);min-width:0;padding:.25em 1em}
+.mbtns button.install[hidden]{display:none}
 .mbtns button.opp img{width:2.2em;height:2.2em;border-radius:50%;object-fit:cover;object-position:50% 8%;border:2px solid #c9a063;background:#f4ecd8;flex:none}
 .pk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:.3em}
 .pk-grid button{border:2px solid #d8c9a6;background:#f4ecd8;border-radius:10px;padding:4px 4px 2px;color:#3b2410;font-weight:800;font-size:max(11px,.8em);line-height:1.2;min-height:44px}
@@ -282,6 +284,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
       <button id="mRule" class="sub">규칙 보기</button>
       <button id="mSet" class="sub">설정</button>
       <button id="mOpp" class="sub opp"></button>
+      <button id="mInstall" class="install" hidden>📲 앱으로 설치<small>홈 화면에서 전체 화면으로</small></button>
     </div>
   </div>
   <div class="mR" id="mTot"></div>
