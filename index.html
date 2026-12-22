@@ -396,6 +396,11 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .rec .st div{background:#0003;border-radius:8px;padding:.15em 0;font-size:max(11px,.78em);color:#cfe8d3;line-height:1.25}
 .rec .st b{display:block;color:#fff;font-size:1.25em}
 @media (max-width:640px){#menu{flex-direction:column;gap:12px}.mR{width:min(92vw,420px)}}
+#mUpd{border:0;border-radius:14px;background:#d32f2f;color:#fff;font-weight:900;font-size:min(20px,max(15px,3.4vh),4.5vw);min-height:48px;padding:.3em 1.1em;box-shadow:0 4px 0 #8e0000;animation:updP 1.6s ease-in-out infinite;word-break:keep-all}
+#mUpd[hidden]{display:none}
+#mUpd:disabled{animation:none;opacity:.8}
+@keyframes updP{50%{background:#c62828;transform:scale(1.03)}}
+@media (max-height:400px){#menu.upd h1{display:none}}
 #menu{align-items:safe center;justify-content:safe center}
 #mStake{display:flex;align-items:center;gap:.6em;font-weight:800;font-size:clamp(14px,3.4vh,18px)}
 #mStake .seg button{min-width:5em}
@@ -487,6 +492,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   <div class="mL">
     <div id="fan"></div>
     <h1>맞고</h1>
+    <button id="mUpd" type="button" hidden>새 버전이 있어요. 누르면 바로 바뀌어요</button>
     <div class="mbtns">
       <button id="m1">1인용<small>컴퓨터와 대결</small></button>
       <button id="m2">2인용<small>친구와 인터넷 대전</small></button>
@@ -508,6 +514,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 
 <script src="art.js"></script>
 <script src="js/hooks.js"></script>
+<script src="js/version.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/money.js"></script>

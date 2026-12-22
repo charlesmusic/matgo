@@ -226,4 +226,4 @@ if(TEST)window.__api={newGame,setMode:m=>{mode=m},state:()=>S,calc:Engine.calc,E
   stack:d=>{nextDeck=d},setStarter:p=>{starter=p},setNag:n=>{nag=n},getNag:()=>nag};
 return api;
 })();
-if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Game.showMenu();Net.fromLink()}
+if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Game.showMenu();Update.init();Net.fromLink()}
