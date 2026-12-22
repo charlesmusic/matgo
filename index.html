@@ -38,10 +38,14 @@ button{font:inherit;cursor:pointer}
 .hand.me{flex:1;height:100%;--w:min(calc(var(--u)*14.4),calc((100cqw - 1.4vw - 9*.45vw)/10.05))}
 .hand.me.active{filter:drop-shadow(0 0 6px rgba(255,213,79,.55))}
 .hand.me .card{cursor:pointer;transition:transform .12s}
-.hand.me .card.sel{transform:translateY(-14%)}
-@media (hover:hover) and (pointer:fine){.hand.me.active .card:hover{transform:translateY(-10%)}}
-.hand.me .card.mt{box-shadow:0 0 0 2px var(--gold),0 2px 6px rgba(0,0,0,.6)}
+/* 먹을 수 있는 패: 위로 올라오고 굵은 노란 테. 못 먹는 패는 어둡게(조커·뒤집기 카드는 그대로) */
+.hand.me .card.mt{transform:translateY(-7%);box-shadow:0 0 0 max(3px,calc(var(--w)*.055)) #ffe600,0 0 0 max(5px,calc(var(--w)*.085)) #3a1d00,0 0 calc(var(--w)*.28) calc(var(--w)*.1) rgba(255,230,0,.85);z-index:1}
+.hand.me .card.no{filter:brightness(.7) saturate(.8)}
+.hand.me .card.no.sel{filter:none}
+#floor .fg.can .card{box-shadow:0 0 0 max(2px,calc(var(--fw)*.035)) #ffe600,0 0 calc(var(--fw)*.16) rgba(255,230,0,.75)}
 
+.hand.me .card.sel,.hand.me .card.mt.sel{transform:translateY(-16%)}
+@media (hover:hover) and (pointer:fine){.hand.me.active .card:hover{transform:translateY(-12%);filter:none}}
 /* 먹은 패: 가로로 길게. 겹치는 간격(--st, 피는 --sp)은 ui.js 가 자리에 맞춰 정한다. 누르면 크게 보기 */
 .caps{flex:1;display:flex;align-items:center;gap:calc(var(--cw)*.42);height:100%;cursor:pointer;min-width:0}
 .cg{display:flex;position:relative;flex:none;height:calc(var(--cw)*1.6)}
@@ -123,7 +127,7 @@ button{font:inherit;cursor:pointer}
 .fg{position:relative;display:flex}
 .fg .card+.card{margin-left:calc(var(--fw)*-.6)}
 #floor .card.f{box-shadow:0 3px 6px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.25)}
-.fg.hl .card{box-shadow:0 0 0 3px #ffeb3b,0 0 14px #ffeb3b}
+#floor .fg.hl .card{box-shadow:0 0 0 4px #fff,0 0 0 7px #ff6d00,0 0 20px 4px #ffeb3b}
 .fg .pk{position:absolute;top:-.2em;left:50%;transform:translate(-50%,-50%);background:#e53935;color:#fff;font-size:clamp(10px,1.6vh,14px);padding:0 .5em;border-radius:8px;z-index:3}
 .fg .pk{font-size:clamp(11px,1.6vh,14px)}
 /* 내 캐릭터: 왼쪽 아래 구석에 앉은 뒷모습. 오른쪽 위 상대와 대각선으로 마주 본다 */

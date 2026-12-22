@@ -103,9 +103,11 @@ function render(){
   $('#oppCap').innerHTML=capHTML(S.cap[o]);
   $('#myCap').innerHTML=capHTML(S.cap[v]);
   const myTurn=waiting&&S.turn===v&&!isAI(v);
+  const can=c=>c.t!=='dummy'&&S.floor.some(f=>f.m===c.m),anyCan=myTurn&&S.hands[v].some(can);
   $('#myHand').innerHTML=S.hands[v].map(c=>{
     let cls='';
-    if(myTurn&&c.t!=='dummy'&&S.floor.some(f=>f.m===c.m))cls+=' mt';
+    if(myTurn&&can(c))cls+=' mt';
+    else if(anyCan&&c.t!=='dummy'&&!c.bonus)cls+=' no';
     if(sel===c.id)cls+=' sel';
     return cardHTML(c,cls);
   }).join('');
@@ -113,7 +115,7 @@ function render(){
   const groups=[],idx={};
   S.floor.forEach(c=>{if(!(c.m in idx)){idx[c.m]=groups.length;groups.push([])}groups[idx[c.m]].push(c)});
   const sc=sel!=null?S.hands[v].find(c=>c.id===sel):null,hm=sc?sc.m:-1;
-  $('#floor').innerHTML=groups.map(g=>`<div class="fg${g[0].m===hm?' hl':''}" data-m="${g[0].m}">${S.ppeok.has(g[0].m)&&g.length===3?'<b class="pk">뻑</b>':''}${g.map(c=>cardHTML(c,c===S.flipped||c===S.last?'new':'')).join('')}</div>`).join('');
+  $('#floor').innerHTML=groups.map(g=>`<div class="fg${g[0].m===hm?' hl':''}${myTurn&&S.hands[v].some(c=>c.t!=='dummy'&&c.m===g[0].m)?' can':''}" data-m="${g[0].m}">${S.ppeok.has(g[0].m)&&g.length===3?'<b class="pk">뻑</b>':''}${g.map(c=>cardHTML(c,c===S.flipped||c===S.last?'new':'')).join('')}</div>`).join('');
   $('#pileN').textContent='남은 패 '+S.pile.length;
   $('#pile').style.visibility=S.pile.length?'visible':'hidden';
   $('#oppInfo').innerHTML=infoHTML(o);$('#myInfo').innerHTML=infoHTML(v);
