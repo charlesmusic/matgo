@@ -17,6 +17,7 @@ var Net=(()=>{
 const CFG={apiKey:'AIzaSyCJrce9K5svXlkBm5VbMK8AoK0KapVpZRE',authDomain:'matgo-16f57.firebaseapp.com',
   databaseURL:'https://matgo-16f57-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'matgo-16f57',appId:'1:265071581917:web:ce1d75bee8857fb9c41934'};
 const SITE='https://charlesmusic.github.io/matgo/',STALE=3*3600e3,KEY='matgoNet';
+const VER=2;   // 두 기기의 진행 방식이 달라지는 수정을 하면 올린다. 다르면 함께 칠 수 없다
 const $=s=>document.querySelector(s);
 const clean=s=>String(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,8);
 const other=r=>r==='h'?'g':'h';
@@ -72,7 +73,7 @@ async function create(){
   for(let i=0;i<30;i++){
     const c=String(1000+Math.random()*9000|0),old=await B.get('rooms/'+c).catch(()=>1);
     if(old===1||fresh(old))continue;
-    const v={t:B.now(),h:me(),set:{stake:Money.stake(),joker:Settings.get('joker')|0,steal:!!Settings.get('jokerSteal')},rd:{h:{n:1,m:Money.get(2,0)}}};
+    const v={t:B.now(),h:me(),set:{v:VER,stake:Money.stake(),joker:Settings.get('joker')|0,steal:!!Settings.get('jokerSteal')},rd:{h:{n:1,m:Money.get(2,0)}}};
     try{await B.set('rooms/'+c,v)}catch(e){continue}
     enter(c,'h');return;
   }
@@ -85,6 +86,7 @@ async function join(c,again){
   let r;
   try{r=await B.get('rooms/'+c)}catch(e){return gone('이미 두 사람이 치고 있는 방이에요.')}
   if(!fresh(r)||!r.h||(r.bye&&(r.bye.h||r.bye.g)))return gone(`${c}번 방이 없어요. 번호를 다시 확인해 주세요.`);
+  if(!r.set||r.set.v!==VER)return gone('두 사람의 맞고 버전이 달라요. 둘 다 앱을 완전히 껐다가 다시 열고, 방을 새로 만들어 주세요.');
   if(r.h.uid===uid)return enter(c,'h');
   if(r.g&&r.g.uid===uid)return enter(c,'g');
   if(r.g)return gone('이미 두 사람이 치고 있는 방이에요.');
