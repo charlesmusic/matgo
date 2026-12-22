@@ -83,8 +83,9 @@ function infoHTML(p){
     `<div class="tg">${wb.map(t=>`<b class="wb">${t}</b>`).join('')}${tg.join(' · ')}</div>`;
 }
 function render(){
-  const {S,waiting,isAI,viewer,names,mode}=ctx();
+  const {S,waiting,isAI,viewer,names,mode,isAuto}=ctx();
   if(!S)return;
+  autoLab();
   Hooks.emitSync('beforeRender',{});
   const v=viewer(),o=1-v;
   for(const [id,q] of [['#oppChar',o],['#meChar',v]]){
@@ -95,6 +96,7 @@ function render(){
     if(im.getAttribute('src')!==src){im.src=src;im.alt=ch.n}
     oc.classList.toggle('turn',S.turn===q&&!S.over);
   }
+  const mn=mode===1?nick('nick')||charOf(v).n:names()[v];$('#meName').textContent=mn;$('#meName').className=mn.length>6?'long':'';
   $('#oppHand').innerHTML=S.hands[o].map(()=>'<div class="card back"></div>').join('');
   $('#oppCap').innerHTML=capHTML(S.cap[o]);
   $('#myCap').innerHTML=capHTML(S.cap[v]);
@@ -119,6 +121,7 @@ function render(){
   fit();
   const tb=$('#turnBadge'),N=names();
   if(S.over){tb.textContent='';tb.className=''}
+  else if(S.turn===v&&isAuto()){tb.textContent='자동 치는 중';tb.className='me'}
   else if(S.turn===v){tb.textContent=myTurn?(mode===1?'내 차례':N[v]+' 차례'):(isAI(v)?N[v]+' 차례':(mode===1?'내 차례':N[v]+' 차례'));tb.className='me'}
   else{tb.textContent=N[o]+' 차례';tb.className='op'}
   Hooks.emitSync('afterRender',{});
@@ -307,6 +310,27 @@ function settingsHTML(){
 function openSettings(){
   return panel(settingsHTML(),[],'wide');
 }
+/* 자동 치기 버튼(1인용에서만 보임) */
+function autoLab(){
+  const b=$('#bAuto');if(!b||!b.setAttribute)return;
+  const {mode,isAuto}=ctx(),on=isAuto();
+  b.hidden=mode!==1;b.textContent=on?'자동 중':'자동';b.setAttribute('aria-pressed',on);
+}
+/* 자동 치기 중에는 결과 화면에서도 몇 초 뒤 다음 판으로 넘어간다 */
+function autoNext(){
+  const box=$('#modal .btns'),nx=box&&box.querySelector('button');if(!nx)return;
+  const t0=nx.textContent;let n=5;
+  const off=document.createElement('button');off.type='button';off.className='gray';off.textContent='자동 끄기';box.append(off);
+  const stop=()=>{clearInterval(tm);off.remove();if(nx.isConnected)nx.textContent=t0};
+  off.onclick=e=>{e.stopPropagation();Game.setAuto(false);autoLab();stop()};
+  nx.textContent=`${t0} (${n})`;
+  const tm=setInterval(()=>{
+    if(!nx.isConnected||!nx.offsetWidth)return clearInterval(tm);
+    if(document.hidden||!$('#sheet').classList.contains('hide'))return;
+    if(--n<=0){clearInterval(tm);nx.click();return}
+    nx.textContent=`${t0} (${n})`;
+  },1000);
+}
 let pickFrom='menu';
 /* 내 모습: 캐릭터와 닉네임 */
 function openMe(){
@@ -436,6 +460,7 @@ function init(){
     else{const m=memo&&SOUNDS.some(k=>memo[k])?memo:{sfx:true,voice:true,bgm:true};Settings.set('snd',true);SOUNDS.forEach(k=>Settings.set(k,!!m[k]))}
     sndLab();if(typeof Sound!=='undefined'&&Sound.beep)try{Sound.beep()}catch(e){}
   };
+  $('#bAuto').onclick=()=>{const on=!ctx().isAuto();Game.setAuto(on);autoLab()};
   $('#bFull').onclick=()=>fullscreen(false);
   /* 휴대폰 브라우저 탭: 아무 곳이나 한 번 터치하면 전체 화면 (홈 화면 앱으로 열었을 때는 이미 전체 화면) */
   document.addEventListener('pointerup',()=>{
@@ -463,7 +488,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,pickOpp,showResult,showNagari,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
+return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

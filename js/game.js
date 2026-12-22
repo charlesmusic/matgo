@@ -10,9 +10,12 @@ const sleep=ms=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
 let S=null,mode=1,nag=0,starter=0,waiting=false,GID=0,nextDeck=null,stake=0;
 const names=()=>mode===1?['나','컴퓨터']:['1P','2P'];
 const isAI=p=>TEST||(mode===1&&p===1);
+/* 자동 치기(1인용): 내 패를 컴퓨터가 대신 친다. 고·스톱만 나에게 묻는다 */
+const isAuto=()=>!TEST&&mode===1&&Settings.get('auto')===true;
+const bot=p=>isAI(p)||(p===0&&isAuto());
 const viewer=()=>mode===1?0:S.turn;
-const level=()=>Settings.get('aiLevel')||'normal';
-const ctx=()=>({S,mode,waiting,isAI,viewer,names,nag,starter,stake:stake||Money.stake()});
+const level=p=>p===0&&isAuto()?'hard':Settings.get('aiLevel')||'normal';
+const ctx=()=>({S,mode,waiting,isAI,isAuto,viewer,names,nag,starter,stake:stake||Money.stake()});
 async function emit(name,data){UI.render();await Hooks.emit(name,data)}
 
 async function newGame(){
@@ -49,7 +52,7 @@ async function nextTurn(){
   }
   S.lastView=p;
   await emit('turnStart',{player:p,ai:isAI(p)});if(g!==GID)return;
-  if(isAI(p)){await sleep(Settings.get('speedMode')?350:700);if(g!==GID)return;return play(p,AI.choose(S,p,level()))}
+  if(bot(p)){await sleep(Settings.get('speedMode')?350:700);if(g!==GID)return;if(bot(p))return play(p,AI.choose(S,p,level(p)))}
   waiting=true;UI.render();
 }
 function humanCard(id){
@@ -57,12 +60,18 @@ function humanCard(id){
   const v=viewer();if(S.turn!==v||isAI(v))return null;
   return S.hands[v].find(x=>x.id===id)||null;
 }
+function setAuto(on){
+  Settings.set('auto',!!on);
+  if(!S||S.over)return;
+  if(on&&waiting&&isAuto()&&S.turn===0){waiting=false;UI.sel=null;play(0,AI.choose(S,0,level(0)))}   // 내 차례에 켜면 바로 이어서 친다
+  else UI.render();
+}
 function playHuman(c){if(!humanCard(c.id))return;waiting=false;play(viewer(),c)}
 
 async function pick(p,opts,src){
   const [a,b]=opts;
   if(a.t===b.t&&a.pi===b.pi&&a.s===b.s)return a;
-  if(isAI(p))return AI.pick(S,p,opts,level());
+  if(bot(p))return AI.pick(S,p,opts,level(p));
   return UI.askPick(src,opts);
 }
 async function play(p,c){
@@ -88,7 +97,7 @@ async function play(p,c){
   const o=Engine.cardOptions(S,p,c);
   let bombed=false;
   if(o.bomb){
-    const ok=isAI(p)?AI.bomb(S,p,c):await UI.askBomb(c.m);
+    const ok=bot(p)?AI.bomb(S,p,c):await UI.askBomb(c.m);
     if(!alive())return;
     if(ok){
       const n=T.specials.length,r=Engine.bomb(S,T,c);bombed=true;
@@ -97,7 +106,7 @@ async function play(p,c){
       if(!await E('cardsPlacedOnFloor',{player:p,cards:r.cards,month:c.m,source:'bomb'}))return;
     }
   }else if(o.shake){
-    const ok=isAI(p)?AI.shake(S,p,c):await UI.askShake(c.m);
+    const ok=bot(p)?AI.shake(S,p,c):await UI.askShake(c.m);
     if(!alive())return;
     const n=T.specials.length;Engine.shake(S,T,c.m,ok);
     if(!await emitNew(n))return;
@@ -145,7 +154,7 @@ async function play(p,c){
   if(sc){
     let go=false;
     if(S.hands[p].length>0){
-      go=isAI(p)?AI.go(S,p,level()):await UI.askGo(sc,S.go[p]);
+      go=isAI(p)?AI.go(S,p,level(p)):await UI.askGo(sc,S.go[p]);
       if(!alive())return;
     }
     if(go){const k=Engine.declareGo(S,p);if(!await E('goDeclared',{player:p,count:k,score:sc}))return}
@@ -161,7 +170,7 @@ async function endGame(w,extra={}){
   let gk='auto';
   const ch=Engine.gukjinChoice(S,w,o);
   if(ch&&!ch.same){
-    gk=isAI(ch.holder)?ch.best:await UI.askGukjin(ch,names());
+    gk=bot(ch.holder)?ch.best:await UI.askGukjin(ch,names());
     if(g!==GID)return;
   }
   const res=Engine.settle(S,w,{...o,gukjin:gk});
@@ -176,7 +185,7 @@ async function endGame(w,extra={}){
     if(!v)return showMenu();
     if(pay.bust)return bustThen(mode,pay.loser,newGame);   // 파산 이벤트를 끝내야 다음 판
     newGame();
-  })},600);
+  });if(isAuto()&&!pay.bust)UI.autoNext()},600);
 }
 async function nagari(){
   const g=GID;
@@ -185,6 +194,7 @@ async function nagari(){
   if(g!==GID)return;
   if(TEST){window.__onEnd&&window.__onEnd({nagari:true});return}
   UI.showNagari(nag).then(v=>v?newGame():showMenu());
+  if(isAuto())UI.autoNext();
 }
 function showMenu(){GID++;S=null;waiting=false;UI.showMenu()}
 function bustThen(m,loser,next){
@@ -200,7 +210,7 @@ function start(m){
   if(!Money.canPlay(m))return bustThen(m,Money.broke(m),()=>start(m));
   mode=m;nag=0;starter=0;UI.hideMenu();newGame()}
 
-const api={ctx,start,showMenu,newGame,humanCard,playHuman,state:()=>S};
+const api={ctx,start,showMenu,newGame,humanCard,playHuman,setAuto,state:()=>S};
 if(TEST)window.__api={newGame,setMode:m=>{mode=m},state:()=>S,calc:Engine.calc,Engine,Hooks,
   stack:d=>{nextDeck=d},setStarter:p=>{starter=p},setNag:n=>{nag=n},getNag:()=>nag};
 return api;
