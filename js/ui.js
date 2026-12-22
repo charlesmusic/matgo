@@ -358,6 +358,11 @@ function openPicker(from){
 const pickOpp=()=>openPicker('event');   // 고르면 1, 닫으면 0
 function oppBtn(){const b=$('#mOpp');if(!b)return;const ch=curChar();b.innerHTML=`<img src="${ch.img}" alt=""><span>상대<small>${ch.n}</small></span>`;
   const m=meChar();$('#mMe').innerHTML=`<img src="${m.img}" alt=""><span>나<small>${nick('nick')||m.n}</small></span>`}
+/* 내 캐릭터 바꾸기. 1인용 상대와 겹치면 상대를 바꾼다 */
+function setMe(id){
+  const was=meChar().id;if(!online()&&curChar().id===id)Settings.set('opp',was!==id?was:id%CHARS.length+1);
+  Settings.set('me',id);
+}
 function settingsClick(e){
   if(e.target.closest('[data-close]'))return closePanel(0);
   {
@@ -365,7 +370,7 @@ function settingsClick(e){
     if(pk){openPicker(pk.dataset.pick);return}
     if(e.target.closest('[data-pickme]')){openMe();return}
     const mb=e.target.closest('[data-me]');
-    if(mb){Settings.set('me',+mb.dataset.me);mb.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===mb));refreshWho();return}
+    if(mb){setMe(+mb.dataset.me);mb.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===mb));refreshWho();return}
     const op=e.target.closest('[data-opp]');
     if(op){Settings.set('opp',+op.dataset.opp);oppBtn();
       if($('#menu').style.display!=='none')menuRecords();
@@ -492,7 +497,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askGukjin,dropAsk,curChar,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
+return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askGukjin,dropAsk,curChar,setMe,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

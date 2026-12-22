@@ -7,6 +7,8 @@
  *     on:{h,g} 접속 중, bye:{h,g} 나감, rd:{h,g:{n,m}} 다음 판 준비+가진 돈,
  *     game:{n, deck:'12,3,…', st:선(h=0,g=1), nag, hm, gm}, mv:{m0:'c12', m1:'o1', …}}
  *
+ *   names/{닉네임}: {uid, t}  겹치지 않게 하는 이름 명부. 30일 동안 안 쓰면 다른 사람이 쓸 수 있다
+ *
  *   Net.open()  Net.join(번호)  Net.active()  Net.fast()  Net.decide(p,종류,묻기,AI)  Net.ready(안내)  Net.leave()
  * 끊겼다 들어오면 mv 를 처음부터 빠르게 되짚어 같은 자리로 돌아온다(fast).
  * 시험할 때는 window.__NETB 로 서버 대역을 끼운다.
@@ -56,8 +58,17 @@ function enter(c,r){
   offs=[B.on(path(),onRoom,()=>gone('방에 연결할 수 없어요.')),B.presence(path('on/'+role),v=>{meOn=v;bar()})];
   const t=setInterval(bar,1000);offs.push(()=>clearInterval(t));
 }
+/* 닉네임: 세 글자 이상, 다른 사람과 겹치면 안 됨. again(안내) 은 보던 창을 다시 띄운다 */
+const nameKey=n=>clean(n).replace(/[.#$\[\]\/\s]/g,'').toLowerCase();
+const nameBad=()=>{const n=clean(Settings.get('nick'));return !n?'닉네임을 먼저 적어 주세요.':nameKey(n).length<3?'닉네임은 세 글자 이상이어야 해요.':''};
+async function claim(){
+  const k=nameKey(Settings.get('nick')),old=Settings.data.netName;
+  try{await limit(B.set('names/'+k,{uid,t:B.now()}),10000)}catch(e){return e&&e.message==='time'?'서버가 대답하지 않아요. 잠시 뒤 다시 해 주세요.':`'${clean(Settings.get('nick'))}' 닉네임은 다른 사람이 쓰고 있어요.`}
+  if(old&&old!==k)B.set('names/'+old,null).catch(()=>{});
+  Settings.data.netName=k;Settings.save();return '';
+}
 async function create(){
-  if(!await start())return;
+  if(!await start(open))return;
   for(let i=0;i<30;i++){
     const c=String(1000+Math.random()*9000|0),old=await B.get('rooms/'+c).catch(()=>1);
     if(old===1||fresh(old))continue;
@@ -67,27 +78,41 @@ async function create(){
   }
   gone('방을 만들지 못했어요. 잠시 뒤 다시 해 주세요.');
 }
-async function join(c){
-  c=String(c||'').replace(/\D/g,'');
-  if(c.length!==4)return gone('방 번호는 숫자 네 자리예요.');
-  if(!await start())return;
+async function join(c,again){
+  c=String(c||'').replace(/\D/g,'');again=again||(m=>open(m,c));
+  if(c.length!==4)return again('방 번호는 숫자 네 자리예요.');
+  if(!await start(again))return;
   let r;
   try{r=await B.get('rooms/'+c)}catch(e){return gone('이미 두 사람이 치고 있는 방이에요.')}
   if(!fresh(r)||!r.h||(r.bye&&(r.bye.h||r.bye.g)))return gone(`${c}번 방이 없어요. 번호를 다시 확인해 주세요.`);
   if(r.h.uid===uid)return enter(c,'h');
   if(r.g&&r.g.uid===uid)return enter(c,'g');
   if(r.g)return gone('이미 두 사람이 치고 있는 방이에요.');
+  if(+r.h.char===UI.meChar().id&&!await otherChar(r.h))return leave(true);
   try{await B.set(`rooms/${c}/g`,me())}catch(e){return gone('방금 다른 사람이 먼저 들어갔어요.')}
   enter(c,'g');
   B.set(path('rd/g'),{n:1,m:Money.get(2,0)});
 }
 /* 연결 준비 + 내 돈이 없으면 먼저 파산 이벤트 */
-async function start(){
+async function start(again){
+  const bad=nameBad();if(bad)return again(bad),false;
   UI.closePanel();
   if(Money.get(2,0)<=0&&!await BustEvent.run(2,0))return false;
   box('<h2>연결하는 중…</h2>',[{t:'취소',cls:'gray',f:()=>leave(true)}]);
-  try{await connect();return true}catch(e){gone('서버에 연결하지 못했어요. 인터넷을 확인해 주세요.');return false}
+  try{await connect()}catch(e){gone('서버에 연결하지 못했어요. 인터넷을 확인해 주세요.');return false}
+  const m=await claim();
+  if(m){boxClose();again(m);return false}
+  return true;
 }
+/* 방장과 같은 캐릭터면 다른 것을 고르게 한다 */
+function otherChar(h){
+  return new Promise(res=>{
+    const n=clean(h.nick)||'방장',c=CHARS.find(x=>x.id===+h.char);
+    box(`<h2>다른 캐릭터를 골라 주세요</h2><p>${c?c.n:'이 캐릭터'}: ${n}님이 먼저 골랐어요.</p>${faces(+h.char)}`,[{t:'나가기',cls:'gray',f:()=>res(false)}]);
+    $('#modal .nfaces').onclick=e=>{const b=e.target.closest('button[data-me]');if(b&&!b.disabled){UI.setMe(+b.dataset.me);boxClose();res(true)}};
+  });
+}
+const faces=off=>`<div class="nfaces">${CHARS.map(c=>`<button type="button" data-me="${c.id}" aria-label="${c.n}" title="${c.n}" ${c.id===off?'disabled':''} aria-pressed="${!off&&c.id===UI.meChar().id}"><img src="${c.img}" alt=""></button>`).join('')}</div>`;
 
 function onRoom(v){
   if(!live)return;
@@ -234,16 +259,17 @@ async function invite(b){
   catch(e){b.textContent=url}
 }
 const okPlace=()=>!!window.__NETB||/github\.io$|^localhost$/.test(location.hostname);
-const nameBox=()=>`<label class="nick">내 이름<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="닉네임" value="${clean(Settings.get('nick'))}"></label>`;
-function open(){
+const nameBox=()=>`<label class="nick">닉네임<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="세 글자 이상" value="${clean(Settings.get('nick'))}"></label>`;
+const warn=m=>typeof m==='string'&&m?`<p class="nmsg" role="alert">${m}</p>`:'';
+function open(msg,c0){
   if(!okPlace())return UI.panel(`<h2>친구와 2인용</h2><p>2인용은 인터넷 주소로 연 맞고에서 할 수 있어요.<br><b>${SITE.replace('https://','')}</b></p>`);
   const s=saved();
-  const p=UI.panel(`<div class="shd"><h2>친구와 2인용</h2>${nameBox()}<button type="button" class="sbtn gray" data-close>닫기</button></div>
+  const p=UI.panel(`<div class="shd"><h2>친구와 2인용</h2>${nameBox()}<button type="button" class="sbtn gray" data-close>닫기</button></div>${warn(msg)}<div class="npick"><b>내 캐릭터</b>${faces()}</div>
 <div class="nlob">${s?`<button type="button" class="sbtn nback" id="nBack">${s.code}번 방으로 돌아가기</button>`:''}
 <div><h3>방 만들기</h3><p>번호를 친구에게 알려 주세요.<br>1점당 ${Money.fmt(Money.stake())}</p><button type="button" class="sbtn" id="nMake">방 만들기</button></div>
-<div><h3>친구 방에 들어가기</h3><input id="nCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방 번호 4자리"><button type="button" class="sbtn" id="nJoin">들어가기</button></div></div>`,[],'wide');
+<div><h3>친구 방에 들어가기</h3><input id="nCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방 번호 4자리" value="${/^\d{1,4}$/.test(c0)?c0:''}"><button type="button" class="sbtn" id="nJoin">들어가기</button></div></div>`,[],'wide');
   if(s)$('#nBack').onclick=()=>join(s.code);
-  $('#nMake').onclick=create;
+  $('#nMake').onclick=()=>create();
   const go=()=>join($('#nCode').value);
   $('#nJoin').onclick=go;$('#nCode').onkeydown=e=>{if(e.key==='Enter')go()};
   return p;
@@ -252,8 +278,11 @@ function open(){
 function fromLink(){
   const m=/[?&]r=(\d{4})\b/.exec(location.search);if(!m||!okPlace())return;
   try{history.replaceState(null,'',location.pathname)}catch(e){}
-  UI.panel(`<h2>맞고 초대가 왔어요!</h2><p>방 번호 <b>${m[1]}</b></p>${nameBox()}<div class="btns"><button type="button" id="nGo">들어가기</button></div>`,[]);
-  $('#nGo').onclick=()=>join(m[1]);
+  invited(m[1]);
+}
+function invited(c,msg){
+  UI.panel(`<div class="shd"><h2>맞고 초대가 왔어요!</h2>${nameBox()}</div>${warn(msg)}<div class="npick"><b>내 캐릭터</b>${faces()}</div><div class="btns"><button type="button" id="nGo">${c}번 방에 들어가기</button></div>`,[],'wide');
+  $('#nGo').onclick=()=>join(c,m=>invited(c,m));
 }
 return {record,friends,score,versus,openFriends,open,join,fromLink,decide,ready,leave,names,oppChar,active:()=>live,fast:()=>live&&log['m'+K]!==undefined,
   _:{state:()=>({code,role,curN,K,cur:cur&&cur.kind,log,room})}};

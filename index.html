@@ -229,6 +229,14 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #bye p{line-height:1.5}
 #bye button{margin-top:6px;border:0;border-radius:12px;background:#ffd54f;color:#3b2410;font-weight:900;font-size:18px;min-height:48px;padding:0 1.6em}
 /* 네트워크 대전 */
+.nmsg{background:#ffebee;color:#b71c1c;font-weight:800;border-radius:9px;padding:.4em .7em;margin:.3em 0!important}
+.npick{display:flex;align-items:center;gap:10px;margin-top:6px}
+.npick>b{flex:none;font-size:15px}
+.nfaces{flex:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.nfaces button{border:3px solid transparent;border-radius:50%;padding:0;background:#efe3c8;aspect-ratio:1;overflow:hidden;min-width:0}
+.nfaces img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 8%}
+.nfaces button[aria-pressed="true"]{border-color:#2e7d32;box-shadow:0 0 0 2px #2e7d32}
+.nfaces button:disabled{opacity:.3;cursor:default}
 #mFr{cursor:pointer}
 #mFr h3 span{color:#ffd54f}
 .frs{display:grid;gap:6px;text-align:left;margin-top:6px}
@@ -461,7 +469,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   #evTap{width:clamp(120px,24vh,260px);font-size:clamp(46px,9vh,110px)}
   .evBig{font-size:20vh}
 }
-@media (orientation:portrait) and (max-width:480px){.nlob{grid-template-columns:1fr}.pk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (orientation:portrait) and (max-width:480px){.npick{display:block}.nfaces{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}.nlob{grid-template-columns:1fr}.pk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* 세로로 긴 태블릿: 손패 한 줄로 크게, 남는 자리는 내 캐릭터에게 */
 @media (orientation:portrait) and (min-width:700px){
   #game{grid-template-columns:36% minmax(0,1fr);grid-template-rows:20fr 11fr 27fr 11fr 17fr 14fr}
