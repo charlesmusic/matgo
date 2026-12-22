@@ -7,16 +7,21 @@
 if(/KAKAOTALK/i.test(navigator.userAgent))location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#123620">
+<meta name="theme-color" content="#222223">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-apple.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="맞고">
-<title>맞고</title>
-<meta name="claude:search" content="화투 일러스트로 두 사람이 치는 고스톱, 맞고 게임입니다. 혼자서 컴퓨터와 대결합니다. 초록 담요 판 위에 화투패가 놓이고 고·스톱, 쪽, 뻑, 자뻑, 쓰리뻑, 따닥, 폭탄, 흔들기, 총통, 조커, 피박, 광박을 지원합니다. 휴대폰 가로 화면과 PC 화면에 맞춰집니다.">
+<meta name="apple-mobile-web-app-title" content="찰스맞고">
+<title>찰스맞고</title>
+<meta property="og:title" content="찰스맞고">
+<meta property="og:description" content="친구와 한 판! 설치도 가입도 필요 없어요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://charlesmusic.github.io/matgo/">
+<meta property="og:image" content="https://charlesmusic.github.io/matgo/og.png">
+<meta name="claude:search" content="찰스맞고. 화투 일러스트로 두 사람이 치는 고스톱, 맞고 게임입니다. 혼자서 컴퓨터와 대결합니다. 초록 담요 판 위에 화투패가 놓이고 고·스톱, 쪽, 뻑, 자뻑, 쓰리뻑, 따닥, 폭탄, 흔들기, 총통, 조커, 피박, 광박을 지원합니다. 휴대폰 가로 화면과 PC 화면에 맞춰집니다.">
 <style>
 :root{--u:1vh;--side:clamp(150px,20.5vw,380px);--seat:min(calc(var(--u)*33),13.5vw);--w:min(calc(var(--u)*14.4),6.4vw);--fw:min(calc(var(--u)*13),6.6vw);--cw:min(calc(var(--u)*11.2),5.2vw);--bw:min(calc(var(--u)*5.2),1.9vw);--gold:#ffd54f}
 @supports(height:1dvh){:root{--u:1dvh}}   /* 아이패드 사파리: 주소창을 뺀 실제 높이 */
@@ -365,9 +370,12 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #menu{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,80px);background:linear-gradient(rgba(14,30,18,.72),rgba(14,30,18,.82)),#3b2a1a url(bg.jpg) center/cover;padding:env(safe-area-inset-top) 3vw env(safe-area-inset-bottom);overflow:auto}
 .mL{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,2vh,18px)}
 #menu h1{font-size:clamp(40px,14vh,96px);margin:0;letter-spacing:.12em;font-weight:900;text-shadow:0 4px 0 #b71c1c,0 0 30px #000;line-height:1}
-#fan{display:flex;height:calc(var(--w)*1.7);--w:clamp(36px,10vh,70px)}
-#fan .card{transform-origin:50% 120%}
-#fan .card+.card{margin-left:calc(var(--w)*-.35)}
+/* 찰스노래방과 같은 알약 찰스 로고 */
+#logo{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,14px)}
+#logo img{display:block}
+#logo .lg{height:clamp(84px,20vh,190px);border-radius:22%;box-shadow:0 6px 20px #0008}
+#logo .lt{height:clamp(44px,10vh,92px)}
+#mBy{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;color:#f3ebd9;opacity:.75}
 .mbtns{display:flex;gap:clamp(8px,1.6vw,20px);flex-wrap:wrap;justify-content:center}
 .mbtns button{background:#fffaf0;color:#1b4d2c;border:0;border-radius:14px;padding:.45em 1.3em;font-size:clamp(17px,4.6vh,28px);font-weight:900;box-shadow:0 4px 0 #9e8f6a;min-height:48px;min-width:7em}
 .mbtns button:active{transform:translateY(3px);box-shadow:0 1px 0 #9e8f6a}
@@ -408,7 +416,9 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #mStake .seg button{min-width:5em}
 /* 키 낮은 화면 (앱 안에서 열 때, 주소창 있는 브라우저) */
 @media (max-height:400px){
-  #fan{display:none}
+  #logo{flex-direction:row;gap:10px}
+  #logo .lg{height:clamp(44px,16vh,64px)}
+  #logo .lt{height:clamp(34px,12.5vh,50px)}
   #menu{gap:clamp(12px,3vw,40px)}
   #menu h1{font-size:clamp(30px,14vh,52px);text-shadow:0 3px 0 #b71c1c,0 0 20px #000}
   .mL{gap:8px}
@@ -458,6 +468,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   #turnBadge,#pileN{font-size:clamp(12px,1.6vh,17px)}
   .cg .cnt{font-size:clamp(12px,1.6vh,18px)}
   #toast{font-size:min(9vh,13vw)}
+  #mBy{position:static}
   #menu{flex-direction:column;gap:16px;padding-top:max(12px,env(safe-area-inset-top))}
   #menu h1{font-size:clamp(44px,8vh,84px)}
   .mbtns button{font-size:clamp(17px,2.6vh,26px)}
@@ -487,13 +498,12 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   #game{grid-template-columns:36% minmax(0,1fr);grid-template-rows:20fr 11fr 27fr 11fr 17fr 14fr}
   .hand.me{--w:min(calc(var(--u)*8),calc((100cqw - 16px - 9*6px)/10.05));flex-wrap:nowrap;padding:0}
   #meChar img{height:102%}
-  #menu h1{font-size:110px}#fan{--w:100px}.mbtns button{font-size:30px}.mbtns button.sub,.mbtns button.install,#mStake{font-size:21px}.mR{width:600px}.rec{font-size:19px}
+  #menu h1{font-size:110px}.mbtns button{font-size:30px}.mbtns button.sub,.mbtns button.install,#mStake{font-size:21px}.mR{width:600px}.rec{font-size:19px}
 }
 </style>
 <div id="menu">
   <div class="mL">
-    <div id="fan"></div>
-    <h1>맞고</h1>
+    <h1 id="logo"><img class="lg" src="img/logo.webp" alt=""><img class="lt" src="img/title.svg" alt="찰스맞고"></h1>
     <button id="mUpd" type="button" hidden>새 버전이 있어요. 누르면 바로 바뀌어요</button>
     <div class="mbtns">
       <button id="m1">1인용<small>컴퓨터와 대결</small></button>
@@ -512,6 +522,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
     <div id="mStake"></div>
   </div>
   <div class="mR" id="mTot"></div>
+  <div id="mBy">made by 비타민밴드 찰스!</div>
 </div>
 
 <script src="art.js"></script>

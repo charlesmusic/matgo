@@ -86,7 +86,7 @@ async function join(c,again){
   let r;
   try{r=await B.get('rooms/'+c)}catch(e){return gone('이미 두 사람이 치고 있는 방이에요.')}
   if(!fresh(r)||!r.h||(r.bye&&(r.bye.h||r.bye.g)))return gone(`${c}번 방이 없어요. 번호를 다시 확인해 주세요.`);
-  if(!r.set||r.set.v!==VER)return gone('두 사람의 맞고 버전이 달라요. 둘 다 앱을 완전히 껐다가 다시 열고, 방을 새로 만들어 주세요.');
+  if(!r.set||r.set.v!==VER)return gone('두 사람의 찰스맞고 버전이 달라요. 둘 다 앱을 완전히 껐다가 다시 열고, 방을 새로 만들어 주세요.');
   if(r.h.uid===uid)return enter(c,'h');
   if(r.g&&r.g.uid===uid)return enter(c,'g');
   if(r.g)return gone('이미 두 사람이 치고 있는 방이에요.');
@@ -255,8 +255,8 @@ function waiting(){
   box(`<h2>${names()[1]}님을 기다리는 중…</h2><img class="nface" src="${oppChar().img}" alt=""><p>${!oppWas?'연결이 끊겼어요. 돌아오면 이어서 해요.':loungeMsg||'준비되면 바로 시작해요.'}${versus()?`<br>지금까지 내가 <b>${versus()}</b>`:''}</p>`,[out]);
 }
 async function invite(b){
-  const url=SITE+'?r='+code,text=`맞고 한 판 어때요? 방 번호 ${code}`;
-  if(navigator.share){try{await navigator.share({title:'맞고',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const url=SITE+'?r='+code,text=`찰스맞고 한 판 어때요? 방 번호 ${code}`;
+  if(navigator.share){try{await navigator.share({title:'찰스맞고',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(text+'\n'+url);b.textContent='복사했어요. 카톡에 붙여 넣으세요'}
   catch(e){b.textContent=url}
 }
@@ -264,7 +264,7 @@ const okPlace=()=>!!window.__NETB||/github\.io$|^localhost$/.test(location.hostn
 const nameBox=()=>`<label class="nick">닉네임<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="세 글자 이상" value="${clean(Settings.get('nick'))}"></label>`;
 const warn=m=>typeof m==='string'&&m?`<p class="nmsg" role="alert">${m}</p>`:'';
 function open(msg,c0){
-  if(!okPlace())return UI.panel(`<h2>친구와 2인용</h2><p>2인용은 인터넷 주소로 연 맞고에서 할 수 있어요.<br><b>${SITE.replace('https://','')}</b></p>`);
+  if(!okPlace())return UI.panel(`<h2>친구와 2인용</h2><p>2인용은 인터넷 주소로 연 찰스맞고에서 할 수 있어요.<br><b>${SITE.replace('https://','')}</b></p>`);
   const s=saved();
   const p=UI.panel(`<div class="shd"><h2>친구와 2인용</h2>${nameBox()}<button type="button" class="sbtn gray" data-close>닫기</button></div>${warn(msg)}<div class="npick"><b>내 캐릭터</b>${faces()}</div>
 <div class="nlob">${s?`<button type="button" class="sbtn nback" id="nBack">${s.code}번 방으로 돌아가기</button>`:''}
@@ -283,7 +283,7 @@ function fromLink(){
   invited(m[1]);
 }
 function invited(c,msg){
-  UI.panel(`<div class="shd"><h2>맞고 초대가 왔어요!</h2>${nameBox()}</div>${warn(msg)}<div class="npick"><b>내 캐릭터</b>${faces()}</div><div class="btns"><button type="button" id="nGo">${c}번 방에 들어가기</button></div>`,[],'wide');
+  UI.panel(`<div class="shd"><h2>찰스맞고 초대가 왔어요!</h2>${nameBox()}</div>${warn(msg)}<div class="npick"><b>내 캐릭터</b>${faces()}</div><div class="btns"><button type="button" id="nGo">${c}번 방에 들어가기</button></div>`,[],'wide');
   $('#nGo').onclick=()=>join(c,m=>invited(c,m));
 }
 return {record,friends,score,versus,openFriends,open,join,fromLink,decide,ready,leave,names,oppChar,active:()=>live,fast:()=>live&&log['m'+K]!==undefined,

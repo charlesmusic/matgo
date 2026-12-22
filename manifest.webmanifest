@@ -1,16 +1,38 @@
 {
-  "name": "맞고",
-  "short_name": "맞고",
-  "description": "혼자서 컴퓨터와, 둘이서 번갈아 치는 맞고",
+  "name": "찰스맞고",
+  "short_name": "찰스맞고",
+  "description": "혼자서 컴퓨터와, 친구와 인터넷으로 치는 맞고. made by 비타민밴드 찰스!",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#1d5230",
-  "theme_color": "#123620",
+  "background_color": "#E2AA3B",
+  "theme_color": "#222223",
   "lang": "ko",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-mask-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

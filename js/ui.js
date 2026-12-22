@@ -428,7 +428,6 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 function init(){
   const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);document.body.insertAdjacentHTML('afterbegin',bonusSprite());
   fetch('hwatu.svg').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{spr.innerHTML=t}).catch(()=>{spr.innerHTML=HW.sprite(Engine.newDeck())});
-  $('#fan').innerHTML=[[1,0],[3,0],[8,0],[11,0],[12,0]].map(([m],i)=>cardHTML(Engine.newDeck().find(c=>c.m===m&&c.t==='g'),'').replace('class="card f ','style="transform:rotate('+(i-2)*12+'deg)" class="card f ')).join('');
   if(Settings.get('stake')!==Money.stake())Settings.set('stake',Money.stake());
   $('#mStake').onclick=e=>{const b=e.target.closest('button[data-v]');if(b)setOpt('stake',JSON.parse(b.dataset.v))};
   $('#bMore').onclick=()=>more($('#more').hidden);
@@ -457,7 +456,7 @@ function init(){
   const ios=/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   if(ib&&ios&&!navigator.standalone&&window.top===window)ib.hidden=false;
   if(ib)ib.onclick=async()=>{
-    if(ios){panel('<h2>홈 화면에 추가하기</h2><p>사파리의 <b>공유 버튼</b>(네모에서 위로 화살표)을 누르고<br><b>홈 화면에 추가</b>를 고르세요.<br>홈 화면의 맞고 그림으로 열면 주소창 없이 할 수 있어요.</p>',[{t:'알겠어요',v:1}]);return}
+    if(ios){panel('<h2>홈 화면에 추가하기</h2><p>사파리의 <b>공유 버튼</b>(네모에서 위로 화살표)을 누르고<br><b>홈 화면에 추가</b>를 고르세요.<br>홈 화면의 찰스맞고 그림으로 열면 주소창 없이 할 수 있어요.</p>',[{t:'알겠어요',v:1}]);return}
     if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;ib.hidden=true};
   /* fx.js 등 다른 화면도 Game.ctx().names() 로 이름을 읽으므로, 여기서 '컴퓨터'를 고른 상대 이름으로 바꿔 준다 */
   if(typeof Game!=='undefined'&&Game.ctx&&!Game.ctx.__opp){const raw=Game.ctx;Game.ctx=()=>{const c=raw(),n0=c.names;return Object.assign({},c,{names:()=>fixN(n0())})};Game.ctx.__opp=1}
