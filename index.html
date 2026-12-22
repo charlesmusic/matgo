@@ -157,7 +157,9 @@ button{font:inherit;cursor:pointer}
 #tools button:hover{background:#4a2f18}
 #tools button.off{color:#ffab91;border-color:#ffab9166}
 #more{position:absolute;right:0;bottom:calc(100% + 6px);width:236px;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px;border-radius:12px;background:#1c1108;border:2px solid #c9a063;box-shadow:0 8px 24px #000c}
-#more #bMenu{grid-column:1/-1;background:#7f1d1d}
+#more #bMenu{background:#7f1d1d}
+#more #bTurn[hidden]{display:none}
+#more #bTurn[hidden]+#bMenu{grid-column:1/-1}
 #more[hidden]{display:none}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ff9800;outline-offset:2px}
 </style>
@@ -173,7 +175,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ff9800;outline-
   <div id="side">
     <div id="oppStage"><div id="oppChar" hidden><img alt=""></div><div class="hand opp" id="oppHand"></div><div id="oppSay" role="status" hidden></div></div>
     <div class="info" id="oppInfo"></div>
-    <div id="tools"><button id="bAuto" aria-pressed="false" aria-label="자동 치기">자동</button><button id="bMore" aria-expanded="false">메뉴</button><div id="more" hidden><button id="bSnd" aria-pressed="true">소리 켬</button><button id="bSet">설정</button><button id="bRule">규칙</button><button id="bFull">전체화면</button><button id="bMenu">첫 화면으로 나가기</button></div></div>
+    <div id="tools"><button id="bAuto" aria-pressed="false" aria-label="자동 치기">자동</button><button id="bMore" aria-expanded="false">메뉴</button><div id="more" hidden><button id="bSnd" aria-pressed="true">소리 켬</button><button id="bSet">설정</button><button id="bRule">규칙</button><button id="bFull">전체화면</button><button id="bTurn" hidden>세로로 보기</button><button id="bMenu">첫 화면으로</button></div></div>
     <div class="info" id="myInfo"></div>
   </div>
 </div>

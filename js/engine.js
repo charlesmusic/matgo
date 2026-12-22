@@ -39,7 +39,7 @@ const SPEC={
 const SETS=['hong','cheong','cho'];
 
 /* ---------- 설정 (localStorage 'matgo1' 에 저장) ---------- */
-const DEFAULTS={joker:3,jokerSteal:true,speedMode:false,aiLevel:'normal',sfx:true,voice:true,bgm:true,snd:true,auto:false};
+const DEFAULTS={joker:3,jokerSteal:true,speedMode:false,aiLevel:'normal',sfx:true,voice:true,bgm:true,snd:true,auto:false,orient:'land'};
 const store=(()=>{try{return typeof localStorage!=='undefined'?localStorage:null}catch(e){return null}})();
 let SAVE={};
 try{SAVE=JSON.parse(store&&store.getItem('matgo1'))||{}}catch(e){SAVE={}}
