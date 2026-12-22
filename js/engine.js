@@ -39,10 +39,11 @@ const SPEC={
 const SETS=['hong','cheong','cho'];
 
 /* ---------- 설정 (localStorage 'matgo1' 에 저장) ---------- */
-const DEFAULTS={joker:3,jokerSteal:true,speedMode:false,aiLevel:'normal',sfx:true,voice:true,bgm:true,snd:true,auto:false,orient:'land'};
+const DEFAULTS={joker:3,jokerSteal:true,speedMode:false,aiLevel:'normal',sfx:true,voice:true,bgm:true,snd:true,auto:false,view:'auto'};
 const store=(()=>{try{return typeof localStorage!=='undefined'?localStorage:null}catch(e){return null}})();
 let SAVE={};
 try{SAVE=JSON.parse(store&&store.getItem('matgo1'))||{}}catch(e){SAVE={}}
+if(SAVE.orient==='port'&&!SAVE.view)SAVE.view='port';delete SAVE.orient;   // 예전 '화면 방향' 값(처음 값이 가로였음)
 SAVE.t1=SAVE.t1||[0,0];SAVE.t2=SAVE.t2||[0,0];
 for(const k in DEFAULTS)if(SAVE[k]===undefined)SAVE[k]=DEFAULTS[k];
 const listeners=[];

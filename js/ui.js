@@ -290,7 +290,7 @@ const OPTS=[
   ['joker','조커(보너스패)','2장: 쌍피 2 · 3장: +쓰리피',[[0,'없음'],[2,'2장'],[3,'3장']]],
   ['jokerSteal','조커 먹으면 피 뺏기','오리지널: 뺏지 않음',[[true,'뺏기'],[false,'오리지널']]],
   ['speedMode','스피드 모드','애니메이션·대기 짧게',ON],
-  ['orient','화면 방향','자동: 휴대폰을 돌리는 대로',[['land','가로'],['port','세로'],['auto','자동']]],
+  ['view','화면 방향','자동: 휴대폰을 돌리는 대로',[['auto','자동'],['land','가로'],['port','세로']]],
   ['sfx','효과음','',ON],
   ['voice','음성','쪽·뻑·고 외침',ON],
   ['bgm','배경음악','',ON],
@@ -300,13 +300,13 @@ const soundOn=()=>SOUNDS.some(k=>Settings.get(k));
 function setOpt(k,v){
   Settings.set(k,v);
   if(SOUNDS.includes(k)){const on=soundOn();if(Settings.get('snd')!==on)Settings.set('snd',on)}
-  sndLab();if(k==='stake')stakeSeg();if(k==='orient'){turn();fullscreen(true)}
+  sndLab();if(k==='stake')stakeSeg();if(k==='view'){turn();fullscreen(true)}
 }
 const segHTML=(k,l,vals)=>`<div class="seg" role="group" aria-label="${l}" data-k="${k}">${vals.map(([v,t])=>`<button type="button" data-v='${JSON.stringify(v)}' aria-pressed="${Settings.get(k)===v}">${t}</button>`).join('')}</div>`;
 function stakeSeg(){const e=$('#mStake');if(e)e.innerHTML='<span>1점당</span>'+segHTML('stake','판돈',Money.STAKES)}
 function settingsHTML(){
   const inGame=!!(ctx().S&&$('#menu').style.display==='none');
-  const rows=OPTS.filter(o=>o[0]!=='orient'||canTurn()).map(([k,l,sub,vals])=>`<div class="so"><div class="lb">${l}${sub?`<small>${sub}</small>`:''}</div>${segHTML(k,l,vals)}</div>`).join('');
+  const rows=OPTS.filter(o=>o[0]!=='view'||canTurn()).map(([k,l,sub,vals])=>`<div class="so"><div class="lb">${l}${sub?`<small>${sub}</small>`:''}</div>${segHTML(k,l,vals)}</div>`).join('');
   const ch=curChar(),oppRow=`<div class="so"><div class="lb">상대 고르기<small>1인용 컴퓨터 캐릭터</small></div><button type="button" class="pickb" data-pick="settings"><img src="${ch.img}" alt="">${ch.n}</button></div>`;
   const mc=meChar(),meRow=`<div class="so"><div class="lb">내 모습<small>캐릭터·닉네임</small></div><button type="button" class="pickb" data-pickme><img src="${mc.img}" alt="">${nick('nick')||mc.n}</button></div>`;
   return `<div class="shd"><h2>설정</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="sg">${meRow}${oppRow}${rows}<div class="so"><div class="lb">기록 초기화<small>돈·기록·친구 전적</small></div><div class="rst" id="rstBox"><button type="button" id="rstGo">초기화</button></div></div></div>
@@ -413,10 +413,10 @@ function hideMenu(){$('#menu').style.display='none';closePanel();if(!HOVER)fulls
 const canTurn=()=>!HOVER&&typeof screen!=='undefined'&&!!(screen.orientation&&screen.orientation.lock);
 function turn(){
   if(!canTurn())return;
-  const o=Settings.get('orient');
-  try{if(o==='auto')screen.orientation.unlock();else screen.orientation.lock(o==='port'?'portrait':'landscape').catch(()=>{})}catch(e){}
+  const o=Settings.get('view');
+  try{screen.orientation.lock(o==='auto'?'any':o==='port'?'portrait':'landscape').catch(()=>{})}catch(e){}   // any: 가로로 고정돼 설치된 예전 앱도 돌아가게
 }
-function turnLab(){const b=$('#bTurn');b.hidden=!canTurn();b.textContent=matchMedia('(orientation:portrait)').matches?'가로로 보기':'세로로 보기'}
+function turnLab(){for(const i of ['#bTurn','#mTurn']){const b=$(i);b.hidden=!canTurn();b.textContent=matchMedia('(orientation:portrait)').matches?'가로로 보기':'세로로 보기'}}
 function fullscreen(onlyEnter){
   try{
     const d=document.documentElement;
@@ -481,8 +481,9 @@ function init(){
     sndLab();if(typeof Sound!=='undefined'&&Sound.beep)try{Sound.beep()}catch(e){}
   };
   $('#bAuto').onclick=()=>{const on=!ctx().isAuto();Game.setAuto(on);autoLab()};
-  $('#bTurn').onclick=()=>{setOpt('orient',matchMedia('(orientation:portrait)').matches?'land':'port')};
-  turn();document.addEventListener('visibilitychange',()=>{if(!document.hidden)turn()});
+  $('#bTurn').onclick=$('#mTurn').onclick=()=>{setOpt('view',matchMedia('(orientation:portrait)').matches?'land':'port')};
+  turn();turnLab();matchMedia('(orientation:portrait)').addEventListener('change',turnLab);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)turn()});
   $('#bFull').onclick=()=>fullscreen(false);
   /* 휴대폰 브라우저 탭: 아무 곳이나 한 번 터치하면 전체 화면 (홈 화면 앱으로 열었을 때는 이미 전체 화면) */
   document.addEventListener('pointerup',()=>{

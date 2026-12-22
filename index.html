@@ -411,6 +411,10 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .rec .st div{background:#0003;border-radius:8px;padding:.15em 0;font-size:max(11px,.78em);color:#cfe8d3;line-height:1.25}
 .rec .st b{display:block;color:#fff;font-size:1.25em}
 @media (max-width:640px){#menu{flex-direction:column;gap:12px}.mR{width:min(92vw,420px)}}
+.mBot{display:flex;align-items:center;justify-content:center;gap:12px}
+.mBot span{white-space:nowrap}
+#mTurn{background:#0005;border:1px solid #ffd54f;border-radius:14px;color:#ffe9a8;font-weight:800;font-size:15px;min-height:44px;padding:0 .9em;white-space:nowrap}
+#mTurn[hidden]{display:none}
 #mUpd{border:0;border-radius:14px;background:#d32f2f;color:#fff;font-weight:900;font-size:min(20px,max(15px,3.4vh),4.5vw);min-height:48px;padding:.3em 1.1em;box-shadow:0 4px 0 #8e0000;animation:updP 1.6s ease-in-out infinite;word-break:keep-all}
 #mUpd[hidden]{display:none}
 #mUpd:disabled{animation:none;opacity:.8}
@@ -418,7 +422,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 @media (max-height:400px){#menu.upd h1{display:none}}
 #menu{align-items:safe center;justify-content:safe center}
 #mStake{display:flex;align-items:center;gap:.6em;font-weight:800;font-size:clamp(14px,3.4vh,18px)}
-#mStake .seg button{min-width:5em}
+#mStake .seg button{min-width:4.4em}
 /* 키 낮은 화면 (앱 안에서 열 때, 주소창 있는 브라우저) */
 @media (max-height:400px){
   #fan{--w:clamp(16px,calc(15.5vh - 29px),33px)}
@@ -525,7 +529,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
       <button id="mExit" class="sub">나가기</button>
       <button id="mInstall" class="install" hidden>📲 앱으로 설치<small>홈 화면에서 전체 화면으로</small></button>
     </div>
-    <div id="mStake"></div>
+    <div class="mBot"><div id="mStake"></div><button id="mTurn" class="sub" hidden>세로로 보기</button></div>
   </div>
   <div class="mR" id="mTot"></div>
   <div id="mBy">made by 비타민밴드 찰스!</div>
