@@ -71,7 +71,7 @@ function infoHTML(p){
   const ro=calc(S.cap[1-p]),myPi=S.cap[p].reduce((a,c)=>a+(c.t==='p'?c.pi:0),0),wb=[];
   if(ro.total>=5&&myPi>=1&&myPi<=7)wb.push('피박위험');
   if(ro.gN>=3&&r.gN===0)wb.push('광박위험');
-  const mn=Money.get(mode,p);
+  const mn=Money.get(mode,p),db=mode===1&&p===0?Money.debt():0;if(db)tg.push('빚 '+Money.fmt(db));
   return `<div class="l1"><span class="nm">${names()[p]}</span><span class="sc">${r.total}<span>점</span></span></div><div class="mn${mn<stake*20?' low':''}">${Money.fmt(mn)}</div>`+
     `<div class="tg">${wb.map(t=>`<b class="wb">${t}</b>`).join('')}${tg.join(' · ')}</div>`;
 }
@@ -226,14 +226,12 @@ function showResult(res,N,pay,mode){
   const L=ch[lose?(pay.bust?'youbroke':'win'):(pay.bust?'broke':'lose')];
   const face=mode===1?`<div class="rsC"><p>${L[0]}</p><img src="${ch.img}" alt="${ch.n}"></div>`:'';
   const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.bust?'<div class="ai">올인</div>':pay.capped?`<div class="ai lim">판 한도 ${Money.fmt(pay.pay)}</div>`:''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}</div>`+
-    `<div class="rsR">${tbl}<div class="tot">남은 돈 · ${N[0]} <b>${Money.fmt(Money.get(mode,0))}</b><br>${N[1]} <b>${Money.fmt(Money.get(mode,1))}</b></div></div></div>`;
-  const next=!pay.bust?'다음 판':mode===2?'둘 다 1,000만원으로 다시':lose?'1,000만원 받고 다시':'다음 판';
+    `<div class="rsR">${tbl}<div class="tot">남은 돈 · ${N[0]} <b>${Money.fmt(Money.get(mode,0))}</b><br>${N[1]} <b>${Money.fmt(Money.get(mode,1))}</b>${pay.repay?`<br>빚 갚음 <b>-${Money.fmt(pay.repay)}</b> · ${Money.debt()?'남은 빚 '+Money.fmt(Money.debt()):'다 갚았어요! 🎉'}`:''}</div></div></div>`;
+  const next=!pay.bust?'다음 판':mode===1&&!lose?`${ch.n} 어쩌나…`:'이제 어쩌지…';
   const pr=ask(html,[{t:next,v:1,cls:pay.bust&&(lose||mode===2)?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
   if(!TEST)setTimeout(()=>countUp($('#modal .big'),pay.pay/1e4),60);
   return pr;
 }
-const askBroke=mode=>ask(mode===1?`<h2>돈이 다 떨어졌어요</h2><p>돈이 없으면 판에 앉을 수 없어요.<br>${Money.fmt(Money.START)}을 새로 받으면 모든 상대도 ${Money.fmt(Money.START)}부터 다시 시작합니다.</p>`:`<h2>한쪽이 파산했어요</h2><p>둘 다 ${Money.fmt(Money.START)}으로 다시 시작할까요?</p>`,
-  [{t:'새로 받고 시작',v:1,cls:'red'},{t:'메뉴',v:0,cls:'gray'}]);
 const showNagari=nag=>ask(`<h2>나가리</h2><p>아무도 점수를 내지 못했어요.<br>다음 판은 점수가 <b>×${2**nag}</b> 입니다.</p>`,[{t:'다음 판',v:1},{t:'메뉴',v:0,cls:'gray'}]);
 
 /* ---------- 전적 (판 수·승·최고 점수) ---------- */
@@ -294,8 +292,9 @@ function openSettings(){
 let pickFrom='menu';
 function openPicker(from){
   pickFrom=from;const cur=curChar().id;
-  return panel(`<div class="shd"><h2>상대 고르기</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-opp="${c.id}" aria-pressed="${c.id===cur}"><img src="${c.img}" alt="">${c.n}</button>`).join('')}</div>`,[],'wide');
+  return panel(`<div class="shd"><h2>상대 고르기</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-opp="${c.id}" aria-pressed="${c.id===cur}"><img src="${c.img}" alt="">${c.n}${Money.trophies()[c.id]?`<i class="tro" title="${c.item[1]}">${c.item[0]}</i>`:''}</button>`).join('')}</div>`,[],'wide');
 }
+const pickOpp=()=>openPicker('event');   // 고르면 1, 닫으면 0
 function oppBtn(){const b=$('#mOpp');if(!b)return;const ch=curChar();b.innerHTML=`<img src="${ch.img}" alt=""><span>상대<small>${ch.n}</small></span>`}
 function settingsClick(e){
   if(e.target.closest('[data-close]'))return closePanel(0);
@@ -324,7 +323,7 @@ function recCard(title,sub,T,N,st,mode){
   const done=st.w[0]+st.w[1],rate=done?Math.round(st.w[0]/done*100)+'%':'-';
   const cells=mode===1?[['판 수',st.n],['승 · 패',`${st.w[0]}·${st.w[1]}`],['승률',rate],['최고 점수',st.best[0]]]
     :[['판 수',st.n],['1P 승',st.w[0]],['2P 승',st.w[1]],['최고 점수',Math.max(st.best[0],st.best[1])]];
-  return `<div class="rec"><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>내 돈 ${money(0)}</div><div>${N[1]} ${money(1)}</div><div>상대 파산 ${ms.ko}번 · 내 파산 ${ms.bust}번</div>`:`<div>${N[0]} ${money(0)} · ${N[1]} ${money(1)}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
+  return `<div class="rec"><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>내 돈 ${money(0)}</div><div>${N[1]} ${money(1)}</div><div>전리품 ${Object.keys(Money.trophies()).length}/${CHARS.length} · 상대 파산 ${ms.ko} · 내 파산 ${ms.bust}${Money.debt()?' · 빚 '+Money.fmt(Money.debt()):''}</div>`:`<div>${N[0]} ${money(0)} · ${N[1]} ${money(1)}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
 }
 function menuRecords(){
   const D=Settings.data,st=loadStats();
@@ -352,7 +351,7 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 <h3>특수</h3><ul><li><b>쪽</b>: 낸 패가 짝이 없었는데 뒤집은 패와 맞음 → 상대 피 1장</li><li><b>뻑</b>: 낸 패와 뒤집은 패가 같은 달 바닥 패에 겹침 → 3장이 바닥에 남고, 나중에 가져가는 사람이 피 1장 (<b>뻑 먹기</b>). 내가 싼 뻑을 내가 먹으면 <b>자뻑</b>(피 1장). 단, <b>마지막 턴</b>에 먹은 뻑은 피를 뺏지 않습니다.</li><li><b>쓰리뻑</b>: 한 판에 뻑을 3번 싸면 바로 10점으로 승리 (흔들기·폭탄·나가리 배수는 적용, 피박·광박은 없음)</li><li>첫뻑·첫따닥·연뻑 추가 점수는 없습니다.</li><li><b>따닥</b>: 바닥 2장 + 낸 패 + 뒤집은 패가 모두 같은 달 → 4장 + 피 1장</li><li><b>싹쓸이</b>: 바닥을 다 비움 → 피 1장</li><li><b>흔들기</b>: 같은 달 3장 보유 시 ×2 · <b>폭탄</b>: 3장 보유 + 바닥 1장 → 한꺼번에 가져오고 ×2 + 피 1장</li><li><b>총통</b>: 처음 받은 패에 같은 달 4장 → 바로 10점 승리. 조커를 내고 가져온 패로 4장이 되어도 총통입니다.</li><li><b>바닥 총통</b>: 처음 바닥에 같은 달 4장이 깔리면 선이 10점으로 승리합니다.</li></ul>
 <h3>조커(보너스패)</h3><ul><li>설정에서 없음 / 2장(쌍피 2) / 3장(쌍피 2 + 쓰리피 1)을 고릅니다. 바꾼 규칙은 다음 판부터 적용돼요.</li><li>손에 든 조커를 내면 바로 내 피로 가져오고, 더미에서 한 장을 손으로 가져와 <b>한 번 더</b> 칩니다.</li><li>더미를 뒤집다 나온 조커는 뒤집은 사람이 가져가고 한 장 더 뒤집습니다.</li><li>처음 바닥에 깔린 조커는 선이 가져갑니다.</li><li><b>조커 피 뺏기</b>(기본 켬): 조커를 가져갈 때마다 상대 피 1장을 뺏습니다. 처음 바닥 조커는 상대에게 피가 생기면 그때 뺏습니다. 설정에서 끄면 오리지널 규칙(뺏지 않음)입니다.${Settings.get('jokerSteal')?'':' <i>(지금: 꺼짐)</i>'}</li><li>피를 뺏길 때는 낱장 피부터 나가고, 없으면 쌍피·조커 순서로 나갑니다.</li></ul>
 <h3>배수</h3><ul><li>피박(피로 났는데 상대 피 1~7장, 0장은 면제) ×2, 광박(광으로 났는데 상대 광 0장) ×2, 멍따(열끗 7장 이상) ×2, 고박(상대가 고 했다가 짐) ×2</li><li>나가리(아무도 못 남)가 되면 다음 판 ×2</li></ul>
-<h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없고, 1,000만원을 새로 받아야 합니다. 이때 상대들도 1,000만원으로 돌아갑니다.</li><li>상대를 파산시키면 기록이 올라가고, 상대는 1,000만원을 새로 들고 옵니다.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
+<h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없어요. <b>싹싹 빌기</b>(5초 연타, 200만~600만원), <b>마지막 한 장</b>(100만~1,000만원), <b>꿔 쓰기</b>(1,000만원) 중 하나로 돈을 마련합니다.</li><li>꿔 쓰면 빚이 1,500만원이고, 이길 때마다 딴 돈의 30%로 갚습니다. 다 갚기 전에는 또 꿀 수 없어요.</li><li>상대가 파산하면 아끼는 물건을 받거나(<b>전리품</b>) 벌칙을 시킵니다. 그러면 상대는 1,000만원을 새로 들고 옵니다. 10명의 물건을 모두 모아 보세요.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
 
 function init(){
   const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);document.body.insertAdjacentHTML('afterbegin',bonusSprite());
@@ -414,7 +413,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,askBroke,showResult,showNagari,showMenu,hideMenu,fullscreen,cardHTML,RULES,say,HOVER,
+return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,pickOpp,showResult,showNagari,showMenu,hideMenu,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

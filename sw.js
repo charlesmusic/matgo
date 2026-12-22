@@ -1,5 +1,5 @@
 /* 맞고 오프라인 캐시: 항상 네트워크 먼저(새 버전 바로 반영), 끊겼을 때만 저장본 사용 */
-const CACHE='matgo-v4';
+const CACHE='matgo-v5';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

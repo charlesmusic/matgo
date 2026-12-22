@@ -174,7 +174,7 @@ async function endGame(w,extra={}){
   if(TEST){window.__onEnd&&window.__onEnd({w,fin:res.fin,rows:res.rows,mul:res.mul,kind:res.kind,result:res});return}
   setTimeout(()=>{if(g!==GID)return;UI.showResult(res,names(),pay,mode).then(v=>{
     if(!v)return showMenu();
-    if(pay.bust)Money.refill(mode);   // 파산했으면 새로 받고 다음 판
+    if(pay.bust)return bustThen(mode,pay.loser,newGame);   // 파산 이벤트를 끝내야 다음 판
     newGame();
   })},600);
 }
@@ -187,9 +187,17 @@ async function nagari(){
   UI.showNagari(nag).then(v=>v?newGame():showMenu());
 }
 function showMenu(){GID++;S=null;waiting=false;UI.showMenu()}
+function bustThen(m,loser,next){
+  const g=GID;
+  return BustEvent.run(m,loser).then(v=>{
+    if(g!==GID)return;
+    if(!v)return showMenu();
+    if(v==='switch'||!Money.canPlay(m))return start(m);   // 바꾼 상대도 파산해 있을 수 있음
+    next();
+  });
+}
 function start(m){
-  if(!Money.canPlay(m))return UI.askBroke(m).then(v=>{if(v){Money.refill(m);start(m)}else UI.showMenu()});
-  if(m===1)Money.refill(1);   // 상대가 파산해 있었으면 새로 채워 줌
+  if(!Money.canPlay(m))return bustThen(m,Money.broke(m),()=>start(m));
   mode=m;nag=0;starter=0;UI.hideMenu();newGame()}
 
 const api={ctx,start,showMenu,newGame,humanCard,playHuman,state:()=>S};
