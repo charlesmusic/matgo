@@ -64,6 +64,7 @@ button{font:inherit;cursor:pointer}
 .info.turn{border-color:var(--gold);box-shadow:0 0 14px rgba(255,213,79,.6)}
 .info .l1{display:flex;align-items:baseline;justify-content:space-between;gap:.3em;white-space:nowrap}
 .info .nm{font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.info .nm.long{white-space:normal;font-size:.88em;line-height:1.08;word-break:keep-all;align-self:center}
 .info .sc{font-size:1.45em;font-weight:900;color:var(--gold);line-height:1.1;flex:none}
 .info .sc span{font-size:.6em;margin-left:1px}
 .info .mn{font-weight:800;color:#c8f0b0;white-space:nowrap}
@@ -143,6 +144,7 @@ button{font:inherit;cursor:pointer}
 @keyframes meMad{25%{transform:translateX(-3%) rotate(-1.5deg)}75%{transform:translateX(3%) rotate(1.5deg)}}
 #meName{position:absolute;z-index:2;left:50%;bottom:3px;transform:translateX(-50%);max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(28,17,8,.9);color:#fff;border:1.5px solid var(--gold);border-radius:99px;padding:.08em .7em;font-weight:800;font-size:clamp(12px,min(3.4vh,1.7vw),22px);line-height:1.35}
 #meName.long{font-size:clamp(11px,min(3vh,1.45vw),19px);padding:.15em .45em}
+#meName.two{white-space:normal;width:max-content;max-width:min(8.5em,calc(100% - 4px));text-align:center;line-height:1.12;word-break:keep-all;border-radius:12px}
 #tools{position:relative;flex:none;z-index:6;display:flex;gap:4px}
 #tools #bAuto[hidden]{display:none}
 #tools #bAuto[aria-pressed="true"]{background:var(--gold);color:#3b2400;border-color:#fff}
@@ -379,7 +381,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .mbtns button.opp small{color:#ffe9a8}
 .mbtns button.opp img{width:2.2em;height:2.2em;border-radius:50%;object-fit:cover;object-position:50% 8%;border:2px solid #c9a063;background:#f4ecd8;flex:none}
 .pk-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:.3em}
-.pk-grid button{border:2px solid #d8c9a6;background:#f4ecd8;border-radius:10px;padding:4px 4px 2px;color:#3b2410;font-weight:800;font-size:max(11px,.8em);line-height:1.2;min-height:44px}
+.pk-grid button{word-break:keep-all;border:2px solid #d8c9a6;background:#f4ecd8;border-radius:10px;padding:4px 4px 2px;color:#3b2410;font-weight:800;font-size:max(11px,.8em);line-height:1.2;min-height:44px}
 .pk-grid button img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 8%;border-radius:7px;margin-bottom:2px}
 .pk-grid button[aria-pressed="true"]{border-color:#2e7d32;background:#dcedc8;box-shadow:0 0 0 2px #2e7d32}
 @media (max-height:520px){.pk-grid button img{aspect-ratio:4/3}}

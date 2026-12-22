@@ -81,7 +81,7 @@ function infoHTML(p){
   if(ro.gN>=3&&r.gN===0)wb.push('광박위험');
   const mn=Money.get(mode,p),db=p===0?Money.debt():0;if(db)tg.push('빚 '+Money.fmt(db));
   if(far&&Net.versus())tg.push('내가 '+Net.versus());
-  return `<div class="l1"><span class="nm">${names()[p]}</span><span class="sc">${r.total}<span>점</span></span></div><div class="mn${mn<stake*20?' low':''}">${Money.fmt(mn)}</div>`+
+  return `<div class="l1"><span class="nm${names()[p].length>8?' long':''}">${names()[p]}</span><span class="sc">${r.total}<span>점</span></span></div><div class="mn${mn<stake*20?' low':''}">${Money.fmt(mn)}</div>`+
     `<div class="tg">${wb.map(t=>`<b class="wb">${t}</b>`).join('')}${tg.join(' · ')}</div>`;
 }
 function render(){
@@ -98,7 +98,7 @@ function render(){
     if(im.getAttribute('src')!==src){im.src=src;im.alt=ch.n}
     oc.classList.toggle('turn',S.turn===q&&!S.over);
   }
-  const mn=nick('nick')||charOf(v).n;$('#meName').textContent=mn;$('#meName').className=mn.length>6?'long':'';
+  const mn=nick('nick')||charOf(v).n;$('#meName').textContent=mn;$('#meName').className=mn.length>9?'long two':mn.length>6?'long':'';
   $('#oppHand').innerHTML=S.hands[o].map(()=>'<div class="card back"></div>').join('');
   $('#oppCap').innerHTML=capHTML(S.cap[o]);
   $('#myCap').innerHTML=capHTML(S.cap[v]);
@@ -127,7 +127,7 @@ function render(){
   if(S.over){tb.textContent='';tb.className=''}
   else if(S.turn===v&&isAuto()){tb.textContent='자동 치는 중';tb.className='me'}
   else if(S.turn===v){tb.textContent='내 차례';tb.className='me'}
-  else{tb.textContent=N[o]+' 차례';tb.className='op'}
+  else{tb.textContent=(N[o].length>8?'상대':N[o])+' 차례';tb.className='op'}
   Hooks.emitSync('afterRender',{});
 }
 
