@@ -314,6 +314,12 @@ function init(){
     sndLab();if(typeof Sound!=='undefined'&&Sound.beep)try{Sound.beep()}catch(e){}
   };
   $('#bFull').onclick=()=>fullscreen(false);
+  /* 휴대폰 브라우저 탭: 아무 곳이나 한 번 터치하면 전체 화면 (홈 화면 앱으로 열었을 때는 이미 전체 화면) */
+  document.addEventListener('pointerup',()=>{
+    try{if(HOVER||document.fullscreenElement||document.webkitFullscreenElement)return;
+      if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)return;
+      fullscreen(true)}catch(e){}
+  },{passive:true});
   $('#bMenu').onclick=()=>panel('<h2>메뉴로 나갈까요?</h2><p>지금 판은 기록되지 않아요.</p>',[{t:'나가기',v:1,cls:'red'},{t:'계속하기',v:0,cls:'gray'}]).then(v=>{if(v)Game.showMenu()});
   $('#sheet').addEventListener('click',settingsClick);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panelDone){e.preventDefault();closePanel(0)}});
