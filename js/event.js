@@ -9,7 +9,7 @@ const el=()=>document.querySelector('#event'),$$=s=>el().querySelector(s);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const pick=a=>a[Math.random()*a.length|0];
 const snd=(n,o)=>{try{Sound.play(n,o)}catch(e){}},say=t=>{try{Sound.say(t)}catch(e){}};
-const W=1e4,char=()=>CHARS.find(c=>c.id===+Settings.get('opp'))||CHARS[0];
+const W=1e4,char=()=>UI.curChar();
 
 /* 장면 하나 그리기. btns: [{t,sub,v,cls,off}] */
 function draw({tone='',me='',ch,mood='',line,title,body='',btns=[]}){
@@ -59,7 +59,7 @@ const josa=(w,a,b)=>((w.charCodeAt(w.length-1)-0xAC00)%28)?a:b;
 
 /* ---------- 내 파산 ---------- */
 async function meBust(mode,p){
-  const ch=mode===1?char():null,who=mode===1?'':UI.nameOf(2,p)+' ';
+  const ch=char(),who='';
   let first=true;
   for(;;){
     const debt=mode===1?Money.debt():0;
@@ -67,13 +67,11 @@ async function meBust(mode,p){
       body:`<p>${who?who+'돈이':'돈이'} 한 푼도 없어요. 어떻게 마련할까요?</p>`,
       btns:[{t:'🙏 싹싹 빌기',sub:'5초 연타! 200만~600만원',v:'beg'},
         {t:'🎴 마지막 한 장',sub:'운에 맡기기! 100만~1,000만원',v:'draw'},
-        mode===1?{t:'📜 꿔 쓰기',sub:debt?`빚 ${Money.fmt(debt)}부터 갚아야 해요`:'1,000만원 · 이자가 세요',v:'loan',off:!!debt}
-          :{t:'🔄 둘 다 새로',sub:'1,000만원씩 다시 시작',v:'both'},
+        ...(mode!==1?[]:[{t:'📜 꿔 쓰기',sub:debt?`빚 ${Money.fmt(debt)}부터 갚아야 해요`:'1,000만원 · 이자가 세요',v:'loan',off:!!debt}]),
         {t:'메뉴',v:0,cls:'gray'}]});
     if(first){snd('lose');say('파산!');rain('🍂',12);first=false}
     const v=await q;
     if(!v)return close(0);
-    if(v==='both'){Money.refillTwo();return close('again')}
     const got=v==='beg'?await beg(ch):v==='draw'?await lastCard(ch):await loan(ch);
     if(!got)continue;
     if(v==='loan')Money.loan();else Money.give(mode,p,got);

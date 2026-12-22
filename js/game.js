@@ -6,27 +6,23 @@
  */
 var Game=(()=>{
 const TEST=!!(typeof window!=='undefined'&&window.__TEST);
-const sleep=ms=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
+const sleep=ms=>TEST||net()&&Net.fast()?Promise.resolve():new Promise(r=>setTimeout(r,ms));
 let S=null,mode=1,nag=0,starter=0,waiting=false,GID=0,nextDeck=null,stake=0;
-const names=()=>mode===1?['나','컴퓨터']:['1P','2P'];
+const names=()=>mode===1?['나','컴퓨터']:TEST?['1P','2P']:Net.names();
+const net=()=>mode===2&&!TEST;               // 2인용 = 네트워크 대전. 언제나 0=나, 1=상대 (net.js)
 const isAI=p=>TEST||(mode===1&&p===1);
 /* 자동 치기(1인용): 내 패를 컴퓨터가 대신 친다. 고·스톱만 나에게 묻는다 */
 const isAuto=()=>!TEST&&mode===1&&Settings.get('auto')===true;
 const bot=p=>isAI(p)||(p===0&&isAuto());
-const viewer=()=>mode===1?0:S.turn;
+const viewer=()=>TEST&&mode===2?S.turn:0;
 const level=p=>p===0&&isAuto()?'hard':Settings.get('aiLevel')||'normal';
 const ctx=()=>({S,mode,waiting,isAI,isAuto,viewer,names,nag,starter,stake:stake||Money.stake()});
-async function emit(name,data){UI.render();await Hooks.emit(name,data)}
+async function emit(name,data){UI.render();if(net()&&Net.fast())return;await Hooks.emit(name,data)}
 
-async function newGame(){
+async function newGame(rec){
   const g=++GID,E=async(n,d)=>{await emit(n,d);return g===GID};
-  S=Engine.deal({starter,deck:nextDeck});nextDeck=null;
-  UI.sel=null;waiting=false;stake=Money.stake();   // 판돈은 판을 시작할 때 정해진다
-  if(mode===2&&Settings.get('cover')&&!TEST){
-    await UI.askCover(starter,names());
-    if(g!==GID)return;
-    S.lastView=starter;
-  }
+  S=Engine.deal(rec?{starter,...rec}:{starter,deck:nextDeck});nextDeck=null;
+  UI.sel=null;waiting=false;stake=rec?rec.stake:Money.stake();   // 판돈은 판을 시작할 때 정해진다
   if(!await E('deal',{starter,hands:S.hands,floor:S.floor,pile:S.pile.length,floorJokers:S.floorJokers}))return;
   if(S.floorJokers.length){
     if(!await E('capture',{player:starter,cards:S.floorJokers,source:'deal'}))return;
@@ -45,13 +41,14 @@ async function nextTurn(){
   if(!S.hands[0].length&&!S.hands[1].length)return nagari();
   const p=S.turn;
   if(!S.hands[p].length){S.turn=1-p;return nextTurn()}
-  if(mode===2&&Settings.get('cover')&&!TEST&&S.lastView!==p){
-    UI.render();
-    await UI.askCover(p,names());
-    if(g!==GID)return;
-  }
   S.lastView=p;
   await emit('turnStart',{player:p,ai:isAI(p)});if(g!==GID)return;
+  if(net()){
+    const id=await Net.decide(p,'c',()=>new Promise(r=>{click=r;waiting=true;UI.render()}),()=>AI.choose(S,p,'normal').id);
+    if(g!==GID)return;
+    waiting=false;UI.sel=null;
+    return play(p,S.hands[p].find(x=>x.id===id));
+  }
   if(bot(p)){await sleep(Settings.get('speedMode')?350:700);if(g!==GID)return;if(bot(p))return play(p,AI.choose(S,p,level(p)))}
   waiting=true;UI.render();
 }
@@ -66,17 +63,20 @@ function setAuto(on){
   if(on&&waiting&&isAuto()&&S.turn===0){waiting=false;UI.sel=null;play(0,AI.choose(S,0,level(0)))}   // 내 차례에 켜면 바로 이어서 친다
   else UI.render();
 }
-function playHuman(c){if(!humanCard(c.id))return;waiting=false;play(viewer(),c)}
+function playHuman(c){if(!humanCard(c.id))return;waiting=false;if(net()){UI.render();return click(c.id)}play(viewer(),c)}
+let click=null;
 
 async function pick(p,opts,src){
   const [a,b]=opts;
   if(a.t===b.t&&a.pi===b.pi&&a.s===b.s)return a;
+  if(net()){const id=await Net.decide(p,'p',()=>UI.askPick(src,opts).then(x=>x.id),()=>(AI.pick(S,p,opts,'normal')||a).id);return opts.find(x=>x.id===id)||a}
   if(bot(p))return AI.pick(S,p,opts,level(p));
   return UI.askPick(src,opts);
 }
 async function play(p,c){
   const g=GID,alive=()=>g===GID,E=async(n,d)=>{await emit(n,d);return alive()};
   const T=Engine.beginTurn(S,p);
+  const which=(kind,ask,ai)=>net()?Net.decide(p,kind,ask,ai):bot(p)?ai():ask();
   const emitNew=async from=>{for(const s of T.specials.slice(from))if(!await E('special',s))return false;return true};
   /* 조커 내기: 피로 가져오고(+피 뺏기), 더미에서 한 장 가져와 한 번 더 */
   if(c.bonus){
@@ -97,7 +97,7 @@ async function play(p,c){
   const o=Engine.cardOptions(S,p,c);
   let bombed=false;
   if(o.bomb){
-    const ok=bot(p)?AI.bomb(S,p,c):await UI.askBomb(c.m);
+    const ok=await which('b',()=>UI.askBomb(c.m),()=>!!AI.bomb(S,p,c));
     if(!alive())return;
     if(ok){
       const n=T.specials.length,r=Engine.bomb(S,T,c);bombed=true;
@@ -106,7 +106,7 @@ async function play(p,c){
       if(!await E('cardsPlacedOnFloor',{player:p,cards:r.cards,month:c.m,source:'bomb'}))return;
     }
   }else if(o.shake){
-    const ok=bot(p)?AI.shake(S,p,c):await UI.askShake(c.m);
+    const ok=await which('s',()=>UI.askShake(c.m),()=>!!AI.shake(S,p,c));
     if(!alive())return;
     const n=T.specials.length;Engine.shake(S,T,c.m,ok);
     if(!await emitNew(n))return;
@@ -154,7 +154,7 @@ async function play(p,c){
   if(sc){
     let go=false;
     if(S.hands[p].length>0){
-      go=isAI(p)?AI.go(S,p,level(p)):await UI.askGo(sc,S.go[p]);
+      go=net()?await Net.decide(p,'o',()=>UI.askGo(sc,S.go[p]),()=>!!AI.go(S,p,'normal')):isAI(p)?AI.go(S,p,level(p)):await UI.askGo(sc,S.go[p]);
       if(!alive())return;
     }
     if(go){const k=Engine.declareGo(S,p);if(!await E('goDeclared',{player:p,count:k,score:sc}))return}
@@ -170,7 +170,7 @@ async function endGame(w,extra={}){
   let gk='auto';
   const ch=Engine.gukjinChoice(S,w,o);
   if(ch&&!ch.same){
-    gk=bot(ch.holder)?ch.best:await UI.askGukjin(ch,names());
+    gk=net()?await Net.decide(ch.holder,'k',()=>UI.askGukjin(ch,names()),()=>ch.best):bot(ch.holder)?ch.best:await UI.askGukjin(ch,names());
     if(g!==GID)return;
   }
   const res=Engine.settle(S,w,{...o,gukjin:gk});
@@ -183,6 +183,10 @@ async function endGame(w,extra={}){
   if(TEST){window.__onEnd&&window.__onEnd({w,fin:res.fin,rows:res.rows,mul:res.mul,kind:res.kind,result:res});return}
   setTimeout(()=>{if(g!==GID)return;UI.showResult(res,names(),pay,mode).then(v=>{
     if(!v)return showMenu();
+    if(net()){
+      if(!pay.bust||pay.loser===1)return Net.ready(pay.bust?'파산해서 판돈을 마련하고 있어요.':'');
+      return BustEvent.run(2,0).then(v=>{if(g===GID)v?Net.ready():showMenu()});
+    }
     if(pay.bust)return bustThen(mode,pay.loser,newGame);   // 파산 이벤트를 끝내야 다음 판
     newGame();
   });if(isAuto()&&!pay.bust)UI.autoNext()},600);
@@ -193,10 +197,10 @@ async function nagari(){
   await Hooks.emit('nagari',{count:nag});
   if(g!==GID)return;
   if(TEST){window.__onEnd&&window.__onEnd({nagari:true});return}
-  UI.showNagari(nag).then(v=>v?newGame():showMenu());
+  UI.showNagari(nag).then(v=>!v?showMenu():net()?Net.ready():newGame());
   if(isAuto())UI.autoNext();
 }
-function showMenu(){GID++;S=null;waiting=false;UI.showMenu()}
+function showMenu(){if(typeof Net!=='undefined'&&Net.active())Net.leave();GID++;S=null;waiting=false;UI.showMenu()}
 function bustThen(m,loser,next){
   const g=GID;
   return BustEvent.run(m,loser).then(v=>{
@@ -206,13 +210,19 @@ function bustThen(m,loser,next){
     next();
   });
 }
+/* 네트워크 판 시작 (net.js 가 부른다) */
+function startNet(r){
+  mode=2;nag=r.nag;starter=r.starter;Money.setTwo(r.money);
+  UI.hideMenu();newGame(r);
+}
 function start(m){
+  if(m===2)return Net.open();
   if(!Money.canPlay(m))return bustThen(m,Money.broke(m),()=>start(m));
   mode=m;nag=0;starter=0;UI.hideMenu();newGame()}
 
-const api={ctx,start,showMenu,newGame,humanCard,playHuman,setAuto,state:()=>S};
+const api={ctx,start,startNet,netNext:()=>({starter,nag}),showMenu,newGame,humanCard,playHuman,setAuto,state:()=>S};
 if(TEST)window.__api={newGame,setMode:m=>{mode=m},state:()=>S,calc:Engine.calc,Engine,Hooks,
   stack:d=>{nextDeck=d},setStarter:p=>{starter=p},setNag:n=>{nag=n},getNag:()=>nag};
 return api;
 })();
-if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Game.showMenu()}
+if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Game.showMenu();Net.fromLink()}

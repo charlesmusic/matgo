@@ -425,7 +425,7 @@ Hooks.on('goDeclared',d=>{play('go',{n:d.count});say((GO_WORD[d.count]||d.count)
 Hooks.on('stop',()=>{play('stop');say('스톱!')});
 Hooks.on('gameEnd',({result:r})=>{
   if(!r)return;
-  const win=mode()===2||r.w===0;
+  const win=r.w===0;
   duck(3,.25);
   play(win?'win':'lose',{},.35);
   play('coin',{},win?1.5:2.0);

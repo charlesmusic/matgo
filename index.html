@@ -228,6 +228,18 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #bye h2,#bye p{margin:0}
 #bye p{line-height:1.5}
 #bye button{margin-top:6px;border:0;border-radius:12px;background:#ffd54f;color:#3b2410;font-weight:900;font-size:18px;min-height:48px;padding:0 1.6em}
+/* 네트워크 대전 */
+#netBar{position:fixed;z-index:20;left:0;right:0;margin:auto;width:fit-content;top:max(6px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;max-width:96vw;word-break:keep-all;background:#b23c17;color:#fff;border-radius:12px;padding:5px 12px;font-weight:800;font-size:15px;box-shadow:0 4px 14px #000a}
+#netBar[hidden]{display:none}
+#netBar button{border:0;border-radius:9px;background:#fff;color:#7f1d1d;font-weight:900;font-size:15px;min-height:44px;padding:0 .9em;white-space:nowrap}
+.ncode{font-size:clamp(48px,17vh,96px);font-weight:900;letter-spacing:.18em;margin-right:-.18em;line-height:1.1;color:#b71c1c}
+.nface{height:clamp(80px,26vh,190px)}
+.nlob{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.nlob>div{background:#f1e8d4;border-radius:12px;padding:12px}
+.nlob h3{margin:0 0 .3em;font-size:18px}.nlob p{margin:0 0 .7em}
+.nlob .sbtn{width:100%;min-height:48px}
+.nlob .nback{grid-column:1/-1;background:#e65100;box-shadow:0 3px 0 #a33a00}
+#nCode{width:100%;min-height:48px;margin-bottom:.6em;border:2px solid #b9a885;border-radius:10px;text-align:center;font:inherit;font-size:20px;font-weight:800;background:#fff;color:#222;-webkit-user-select:text;user-select:text}
 /* 파산 이벤트 */
 #event{position:fixed;inset:0;z-index:42;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:2vw;padding:0 3vw;overflow:hidden;color:#fff;background:radial-gradient(ellipse 34% 70% at 24% 62%,rgba(255,224,150,.42),transparent 70%),linear-gradient(rgba(14,8,4,.84),rgba(14,8,4,.93)),url(bg.jpg) center/cover}
 #event[hidden]{display:none}
@@ -320,6 +332,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 @media (max-height:520px){.box h2{font-size:20px;margin-bottom:.2em}.btns{margin-top:8px}.btns button{font-size:16px}.seg button{min-height:44px}.so{padding:1px 0}.sg{gap:2px 18px}.box{font-size:14px}}
 </style>
 <div id="toast"></div>
+<div id="netBar" role="status" hidden></div>
 <div id="bye" hidden><img alt=""><h2>오늘 판은 여기까지!</h2><p></p><button type="button">다시 치기</button></div>
 <div id="event" role="dialog" aria-modal="true" hidden></div>
 <div id="modal" class="hide"></div>
@@ -439,7 +452,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   #evTap{width:clamp(120px,24vh,260px);font-size:clamp(46px,9vh,110px)}
   .evBig{font-size:20vh}
 }
-@media (orientation:portrait) and (max-width:480px){.pk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (orientation:portrait) and (max-width:480px){.nlob{grid-template-columns:1fr}.pk-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* 세로로 긴 태블릿: 손패 한 줄로 크게, 남는 자리는 내 캐릭터에게 */
 @media (orientation:portrait) and (min-width:700px){
   #game{grid-template-columns:36% minmax(0,1fr);grid-template-rows:20fr 11fr 27fr 11fr 17fr 14fr}
@@ -454,7 +467,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
     <h1>맞고</h1>
     <div class="mbtns">
       <button id="m1">1인용<small>컴퓨터와 대결</small></button>
-      <button id="m2" disabled>2인용<small>개발중</small></button>
+      <button id="m2">2인용<small>친구와 인터넷 대전</small></button>
     </div>
     <div class="mbtns">
       <button id="mMe" class="sub opp"></button>
@@ -481,6 +494,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 <script src="js/event.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/sound.js"></script>
+<script src="js/net.js"></script>
 <script src="js/game.js"></script>
 <script>
 /* 홈 화면 앱(GitHub Pages)에서만 오프라인 캐시 사용 — Claude 아티팩트 안에서는 건너뜀 */

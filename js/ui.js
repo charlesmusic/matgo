@@ -17,15 +17,16 @@ let sel=null;
 const ctx=()=>Game.ctx();
 
 /* ---------- 상대 캐릭터 (1인용) ---------- */
-const curChar=()=>CHARS.find(c=>c.id===+Settings.get('opp'))||CHARS[0];
+const online=()=>typeof Net!=='undefined'&&Net.active();
+const curChar=()=>online()?Net.oppChar():CHARS.find(c=>c.id===+Settings.get('opp'))||CHARS[0];
 /* 내 캐릭터(1P)와 닉네임. 2인용에서는 고른 상대 캐릭터가 2P */
 const meChar=()=>CHARS.find(c=>c.id===+Settings.get('me'))||CHARS[curChar().id===4?6:3];
 const charOf=p=>p===0?meChar():curChar();
 const clean=s=>String(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,8);
 const nick=k=>clean(Settings.get(k));
-const nameOf=(mode,p)=>mode===1?(p===0?nick('nick')||'나':curChar().n):(p===0?nick('nick')||'1P':nick('nick2')||'2P');
+const nameOf=(mode,p)=>mode===1?(p===0?nick('nick')||'나':curChar().n):(p===0?nick('nick')||'나':'친구');
 /* game.js 의 ['나','컴퓨터'] / ['1P','2P'] → 닉네임·고른 상대 이름 */
-const fixN=N=>N&&N[1]==='컴퓨터'?[nameOf(1,0),nameOf(1,1)]:N&&N[0]==='1P'&&N[1]==='2P'?[nameOf(2,0),nameOf(2,1)]:N;
+const fixN=N=>N&&N[1]==='컴퓨터'?[nameOf(1,0),nameOf(1,1)]:N;
 
 function bonusSprite(){
   const card=(id,n,lab)=>`<symbol id="${id}" viewBox="0 0 153 238" preserveAspectRatio="none"><rect width="153" height="238" fill="#e8261c"/><rect x="8" y="8" width="137" height="222" rx="9" fill="#fff" stroke="#111" stroke-width="1.5"/><circle cx="76.5" cy="96" r="44" fill="#e8261c"/><circle cx="76.5" cy="96" r="36" fill="none" stroke="#fff" stroke-width="3"/><text x="76.5" y="118" font-size="62" text-anchor="middle" fill="#fff" font-weight="900" font-family="'Noto Serif KR','Batang',serif">${n}</text><text x="76.5" y="170" font-size="20" text-anchor="middle" fill="#111" font-weight="900" font-family="'Noto Serif KR','Batang',serif">${lab}</text><text x="76.5" y="206" font-size="19" text-anchor="middle" fill="#e8261c" font-weight="900" font-family="sans-serif" letter-spacing="2">JOKER</text></symbol>`;
@@ -68,12 +69,12 @@ function fitFloor(f){
 }
 function fit(){fitCaps($('#oppCap'));fitCaps($('#myCap'));fitFloor($('#floor'))}
 function infoHTML(p){
-  const {S,isAI,names,mode,stake}=ctx();
+  const {S,isAI,names,mode,stake}=ctx(),far=mode===2&&p===1&&!TEST;
   const r=calc(S.cap[p]),tg=[];
   if(S.go[p])tg.push(S.go[p]+'고'+(S.go[p]>=3?' ×'+2**(S.go[p]-2):''));
   if(S.mult[p]>1)tg.push('흔들·폭탄 ×'+S.mult[p]);
   if(S.ppeokN&&S.ppeokN[p])tg.push('뻑'+S.ppeokN[p]);
-  if(S.turn===p&&isAI(p)&&!S.over)tg.push('생각 중…');
+  if(S.turn===p&&(isAI(p)||far)&&!S.over)tg.push('생각 중…');
   /* 피박·광박 위험: 상대 5점 이상 & 내 피 1~7장 / 상대 광 3장 이상 & 내 광 0장 */
   const ro=calc(S.cap[1-p]),myPi=S.cap[p].reduce((a,c)=>a+(c.t==='p'?c.pi:0),0),wb=[];
   if(ro.total>=5&&myPi>=1&&myPi<=7)wb.push('피박위험');
@@ -96,7 +97,7 @@ function render(){
     if(im.getAttribute('src')!==src){im.src=src;im.alt=ch.n}
     oc.classList.toggle('turn',S.turn===q&&!S.over);
   }
-  const mn=mode===1?nick('nick')||charOf(v).n:names()[v];$('#meName').textContent=mn;$('#meName').className=mn.length>6?'long':'';
+  const mn=nick('nick')||charOf(v).n;$('#meName').textContent=mn;$('#meName').className=mn.length>6?'long':'';
   $('#oppHand').innerHTML=S.hands[o].map(()=>'<div class="card back"></div>').join('');
   $('#oppCap').innerHTML=capHTML(S.cap[o]);
   $('#myCap').innerHTML=capHTML(S.cap[v]);
@@ -122,7 +123,7 @@ function render(){
   const tb=$('#turnBadge'),N=names();
   if(S.over){tb.textContent='';tb.className=''}
   else if(S.turn===v&&isAuto()){tb.textContent='자동 치는 중';tb.className='me'}
-  else if(S.turn===v){tb.textContent=myTurn?(mode===1?'내 차례':N[v]+' 차례'):(isAI(v)?N[v]+' 차례':(mode===1?'내 차례':N[v]+' 차례'));tb.className='me'}
+  else if(S.turn===v){tb.textContent='내 차례';tb.className='me'}
   else{tb.textContent=N[o]+' 차례';tb.className='op'}
   Hooks.emitSync('afterRender',{});
 }
@@ -130,7 +131,7 @@ function render(){
 /* ---------- 상대 말풍선·몸짓 (1인용) ---------- */
 let sayT=0,moodT=0;
 function say(key,mood,ms=2300){
-  if(TEST||ctx().mode!==1)return;
+  if(TEST)return;
   const L=curChar()[key],b=$('#oppSay'),oc=$('#oppChar');if(!L)return;
   b.hidden=true;void b.offsetWidth;b.textContent=L[Math.random()*L.length|0];b.hidden=false;
   clearTimeout(sayT);sayT=setTimeout(()=>{b.hidden=true},ms);
@@ -138,7 +139,7 @@ function say(key,mood,ms=2300){
 }
 let meT=0;
 function meMood(m){
-  if(TEST||ctx().mode!==1)return;
+  if(TEST)return;
   const e=$('#meChar');e.classList.remove('joy','mad');void e.offsetWidth;e.classList.add(m);clearTimeout(meT);meT=setTimeout(()=>e.classList.remove('joy','mad'),1600);
 }
 const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28?a:b};
@@ -163,7 +164,7 @@ function openCaps(top){
   const G=k=>cs.filter(c=>c.t===k),piN=cs.reduce((a,c)=>a+(c.t==='p'?c.pi:0),0);
   const set=(n,f)=>{const a=cs.filter(f).length,b=ot.filter(f).length;return `<span class="${a===3?'on':b?'x':a===2?'near':''}">${n} ${a}/3</span>`};
   const row=(k,n,cnt,pt)=>`<div><h4>${n} ${cnt}장<small>${pt}점</small></h4><div class="cs">${G(k).sort((a,b)=>b.pi-a.pi).map(c=>cardHTML(c)).join('')||'<small>아직 없어요</small>'}</div></div>`;
-  panel(`<div class="shd"><h2>${mode===1&&p===0?'내가':names()[p]+josa(names()[p],'이','가')} 먹은 패 · ${r.total}점</h2><button type="button" class="sbtn gray" data-close>닫기</button></div>
+  panel(`<div class="shd"><h2>${p===0?'내가':names()[p]+josa(names()[p],'이','가')} 먹은 패 · ${r.total}점</h2><button type="button" class="sbtn gray" data-close>닫기</button></div>
 <div class="sets">${set('고도리',c=>c.s==='godori')}${set('홍단',c=>c.s==='hong')}${set('청단',c=>c.s==='cheong')}${set('초단',c=>c.s==='cho')}</div>
 <div class="cv">${row('g','광',r.gN,r.gp)}${row('y','열끗',G('y').length,r.yp)}${row('t','띠',r.tN,r.tp)}${row('p','피',piN,r.pp)}</div>`,[],'wide');
 }
@@ -215,11 +216,12 @@ function askGo(sc,goN){
   const left=S.hands[p].length;
   const warn=opp>=5?`상대가 벌써 ${opp}점! 고 했다가 상대가 나면 <b>고박</b> — 내가 ×2로 물어요.`:`고 했다가 상대가 먼저 나면 <b>고박</b> — 상대 점수 ×2를 내가 물어요.`;
   return ask(`<h2>${sc}점! 고? 스톱?</h2>
-<div class="gs"><div>지금 ${mode===1?'내':N[p]} 점수<b>${sc}점</b>${S.go[p]?`<small>${S.go[p]}고 중</small>`:'<small>&nbsp;</small>'}</div><div>스톱하면<b>${stop!=null?stop:sc}점</b><small>${capped?'+'+Money.fmt(lim)+(allin?' 올인!':' 한도'):'+'+won(fs)}</small></div><div class="opp">${N[o]} 점수<b>${opp}점</b><small>남은 패 ${left}장</small></div></div>
+<div class="gs"><div>지금 내 점수<b>${sc}점</b>${S.go[p]?`<small>${S.go[p]}고 중</small>`:'<small>&nbsp;</small>'}</div><div>스톱하면<b>${stop!=null?stop:sc}점</b><small>${capped?'+'+Money.fmt(lim)+(allin?' 올인!':' 한도'):'+'+won(fs)}</small></div><div class="opp">${N[o]} 점수<b>${opp}점</b><small>남은 패 ${left}장</small></div></div>
 <p class="gsl">고 하면 → ${add}</p><div class="warn${opp>=5?' hi':''}">⚠ ${warn}</div>`,
     [{t:`고! (${nx}고)`,v:true,cls:'red'},{t:'스톱',v:false}]);
 }
-const askCover=(p,N)=>(N=fixN(N),ask(`<h2>${N[p]} 차례</h2><p>${N[1-p]}님은 화면을 보지 말아 주세요.<br>${N[p]}님이 준비되면 아래 버튼을 누르세요.</p>`,[{t:`${N[p]} 패 보기`,v:1}],true));
+/* 네트워크: 끊긴 사이 컴퓨터가 대신 골랐으면 열려 있던 질문을 닫는다 */
+function dropAsk(){const m=$('#modal');m.className='hide';m.innerHTML='';m.onclick=null}
 function askGukjin(ch,N){
   N=fixN(N);
   const who=N[ch.holder],win=ch.holder===ch.pi.w;
@@ -235,8 +237,8 @@ function countUp(el,to){
 }
 function showResult(res,N,pay,mode){
   N=fixN(N);
-  const {w}=res,lose=mode===1&&w===1,ch=curChar();
-  const title=mode===1?(w===0?(pay.bust?`${ch.n} 파산!`:'이겼어요! 🎉'):(pay.bust?'파산했어요':'졌어요 😢')):`${N[w]} 승리! 🎉`;
+  const {w}=res,lose=w===1,who=N[1],ch=curChar();
+  const title=w===0?(pay.bust?`${who} 파산!`:'이겼어요! 🎉'):(pay.bust?'파산했어요':'졌어요 😢');
   const sign=lose?'-':'+';
   const isBest=lastBest&&lastBest.fin===res.fin&&!lose;
   const mulX=res.mul.map(x=>'×'+x[1]).join(' ');
@@ -244,11 +246,11 @@ function showResult(res,N,pay,mode){
     (res.mul.length?`<tr class="sum"><td>기본 점수</td><td>${res.base}점</td></tr>${res.mul.map(x=>`<tr class="mul"><td>${x[0]}</td><td>×${x[1]}</td></tr>`).join('')}`:'')+
     `<tr class="eq"><td>${res.mul.length?`${res.base} ${mulX} =`:'최종'}</td><td>${res.fin}점</td></tr></table>`;
   const L=ch[lose?(pay.bust?'youbroke':'win'):(pay.bust?'broke':'lose')];
-  const face=mode===1?`<div class="rsC"><p>${L[0]}</p><img src="${ch.img}" alt="${ch.n}"></div>`:'';
+  const face=`<div class="rsC"><p>${L[0]}</p><img src="${ch.img}" alt="${ch.n}"></div>`;
   const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.bust?'<div class="ai">올인</div>':pay.capped?`<div class="ai lim">판 한도 ${Money.fmt(pay.pay)}</div>`:''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}</div>`+
     `<div class="rsR">${tbl}<div class="tot">남은 돈 · ${N[0]} <b>${Money.fmt(Money.get(mode,0))}</b><br>${N[1]} <b>${Money.fmt(Money.get(mode,1))}</b>${pay.repay?`<br>빚 갚음 <b>-${Money.fmt(pay.repay)}</b> · ${Money.debt()?'남은 빚 '+Money.fmt(Money.debt()):'다 갚았어요! 🎉'}`:''}</div></div></div>`;
-  const next=!pay.bust?'다음 판':mode===1&&!lose?`${ch.n} 어쩌나…`:'이제 어쩌지…';
-  const pr=ask(html,[{t:next,v:1,cls:pay.bust&&(lose||mode===2)?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
+  const next=!pay.bust||(mode===2&&!lose)?'다음 판':!lose?`${ch.n} 어쩌나…`:'이제 어쩌지…';
+  const pr=ask(html,[{t:next,v:1,cls:pay.bust&&lose?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
   if(!TEST)setTimeout(()=>countUp($('#modal .big'),pay.pay/1e4),60);
   return pr;
 }
@@ -288,7 +290,6 @@ const OPTS=[
   ['sfx','효과음','',ON],
   ['voice','음성','쪽·뻑·고 외침',ON],
   ['bgm','배경음악','',ON],
-  ['cover','2인용 패 가림 화면','차례마다 화면 가리기',ON],
 ];
 const SOUNDS=['sfx','voice','bgm'];
 const soundOn=()=>SOUNDS.some(k=>Settings.get(k));
@@ -351,7 +352,7 @@ async function exitGame(){
 }
 function openPicker(from){
   pickFrom=from;const cur=curChar().id;
-  return panel(`<div class="shd"><h2>상대 고르기</h2><label class="nick">2인용 이름<input id="nk2" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="2P" value="${nick('nick2')}"></label><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-opp="${c.id}" aria-pressed="${c.id===cur}" ${c.id===meChar().id?'disabled':''}><img src="${c.img}" alt="">${c.id===meChar().id?'내 캐릭터':c.n}${Money.trophies()[c.id]?`<i class="tro" title="${c.item[1]}">${c.item[0]}</i>`:''}</button>`).join('')}</div>`,[],'wide');
+  return panel(`<div class="shd"><h2>상대 고르기</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-opp="${c.id}" aria-pressed="${c.id===cur}" ${c.id===meChar().id?'disabled':''}><img src="${c.img}" alt="">${c.id===meChar().id?'내 캐릭터':c.n}${Money.trophies()[c.id]?`<i class="tro" title="${c.item[1]}">${c.item[0]}</i>`:''}</button>`).join('')}</div>`,[],'wide');
 }
 const pickOpp=()=>openPicker('event');   // 고르면 1, 닫으면 0
 function oppBtn(){const b=$('#mOpp');if(!b)return;const ch=curChar();b.innerHTML=`<img src="${ch.img}" alt=""><span>상대<small>${ch.n}</small></span>`;
@@ -384,9 +385,8 @@ let sndLab=()=>{};
 function recCard(title,sub,T,N,st,mode){
   const money=p=>`<span class="money pos">${Money.fmt(Money.get(mode,p))}</span>`,ms=Money.stats();
   const done=st.w[0]+st.w[1],rate=done?Math.round(st.w[0]/done*100)+'%':'-';
-  const cells=mode===1?[['판 수',st.n],['승 · 패',`${st.w[0]}·${st.w[1]}`],['승률',rate],['최고 점수',st.best[0]]]
-    :[['판 수',st.n],['1P 승',st.w[0]],['2P 승',st.w[1]],['최고 점수',Math.max(st.best[0],st.best[1])]];
-  return `<div class="rec"><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>내 돈 ${money(0)}</div><div>${N[1]} ${money(1)}</div><div>전리품 ${Object.keys(Money.trophies()).length}/${CHARS.length} · 상대 파산 ${ms.ko} · 내 파산 ${ms.bust}${Money.debt()?' · 빚 '+Money.fmt(Money.debt()):''}</div>`:`<div>${N[0]} ${money(0)} · ${N[1]} ${money(1)}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
+  const cells=[['판 수',st.n],['승 · 패',`${st.w[0]}·${st.w[1]}`],['승률',rate],['최고 점수',st.best[0]]];
+  return `<div class="rec"><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>내 돈 ${money(0)}</div><div>${N[1]} ${money(1)}</div><div>전리품 ${Object.keys(Money.trophies()).length}/${CHARS.length} · 상대 파산 ${ms.ko} · 내 파산 ${ms.bust}${Money.debt()?' · 빚 '+Money.fmt(Money.debt()):''}</div>`:`<div>내 돈 ${money(0)}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
 }
 function menuRecords(){
   const D=Settings.data,st=loadStats();
@@ -435,7 +435,7 @@ function init(){
   $('#mMe').onclick=()=>openMe();
   $('#mExit').onclick=exitGame;
   $('#bye button').onclick=()=>{$('#bye').hidden=true;Hooks.emitSync('menuShown',{})};
-  $('#sheet').addEventListener('input',e=>{const k={nk1:'nick',nk2:'nick2'}[e.target.id];if(k){Settings.set(k,clean(e.target.value));refreshWho()}});
+  $('#sheet').addEventListener('input',e=>{const k={nk1:'nick'}[e.target.id];if(k){Settings.set(k,clean(e.target.value));refreshWho()}});
   $('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^nk/.test(e.target.id))e.target.blur()});
   $('#mOpp').onclick=()=>openPicker('menu');oppBtn();
   /* 홈 화면 앱 설치 버튼: Chrome이 설치 가능하다고 알려 줄 때만 보임 */
@@ -488,7 +488,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askCover,askGukjin,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
+return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askGukjin,dropAsk,curChar,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

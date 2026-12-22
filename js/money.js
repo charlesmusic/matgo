@@ -36,7 +36,7 @@ const debt=()=>W().debt||0;
 function loan(){W().me+=LOAN.get;W().debt=debt()+LOAN.owe;Settings.save()}
 function give(mode,p,n){put(mode,p,get(mode,p)+n);Settings.save()}
 function refillOpp(){W().opp[oppId()]=START;Settings.save()}
-function refillTwo(){W().two=[START,START];Settings.save()}
+function setTwo(a){W().two=a.slice();Settings.save()}   // 2인용: [내 돈, 상대 돈] — 판마다 서로 알려 준 값
 function addTrophy(id){const t=W().tro||(W().tro={});t[id]=(t[id]||0)+1;Settings.save()}
 function reset(){Settings.data.wallet=null;W();Settings.save()}
 function fmt(n){
@@ -44,5 +44,5 @@ function fmt(n){
   return s+(e?e.toLocaleString()+'억':'')+(e&&m?' ':'')+(m||!e?(m?m.toLocaleString()+'만':'0'):'')+'원';
 }
 return {START,STAKES,stake,get,limit,settle,canPlay,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0}),
-  LOAN,debt,loan,give,broke,refillOpp,refillTwo,trophies:()=>W().tro||{},addTrophy};
+  LOAN,debt,loan,give,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
 })();

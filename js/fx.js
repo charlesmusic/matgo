@@ -373,9 +373,8 @@ function ending(r){
   const ms=P(2000),{mode,names}=Game.ctx(),N=names(),c=center();
   let text,cls='';
   if(r.kind==='nagari'){text='나가리';cls='gray'}
-  else if(mode===1){text=r.w===0?'승리!':'패배…';cls=r.w===0?'':'gray'}
-  else text=N[r.w]+' 승리!';
-  const win=mode===2||r.w===0;
+  else{text=r.w===0?'승리!':'패배…';cls=r.w===0?'':'gray'}
+  const win=r.w===0;
   const tags=(r.mul||[]).map(m=>m[0].split(' (')[0].replace(' 누적','')+(m[1]>1?` ×${m[1]}`:''));
   if(tags.length){
     const box=temp(mk('fx-tags',tags.map(t=>`<div class="fx-st tag">${t}</div>`).join(''),`top:${c.y+Math.min(innerHeight*.14,90)}px`),ms+60);

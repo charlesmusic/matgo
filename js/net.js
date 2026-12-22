@@ -1,0 +1,235 @@
+/* net.js — 2인용 네트워크 대전 (Firebase Realtime Database)
+ *
+ * 두 기기가 같은 패 순서로 같은 엔진을 돌리고, 사람이 고른 것(낼 패·고/스톱·폭탄 …)만 순서대로 주고받는다.
+ * 내 기기에서는 언제나 내가 0번, 상대가 1번이다. 손님(g) 쪽은 패 순서의 앞 20장을 맞바꿔 같은 판을 만든다.
+ *
+ *   rooms/{네 자리}: {t, h:{uid,nick,char}, g:{…}, set:{stake,joker,steal},
+ *     on:{h,g} 접속 중, bye:{h,g} 나감, rd:{h,g:{n,m}} 다음 판 준비+가진 돈,
+ *     game:{n, deck:'12,3,…', st:선(h=0,g=1), nag, hm, gm}, mv:{m0:'c12', m1:'o1', …}}
+ *
+ *   Net.open()  Net.join(번호)  Net.active()  Net.fast()  Net.decide(p,종류,묻기,AI)  Net.ready(안내)  Net.leave()
+ * 끊겼다 들어오면 mv 를 처음부터 빠르게 되짚어 같은 자리로 돌아온다(fast).
+ * 시험할 때는 window.__NETB 로 서버 대역을 끼운다.
+ */
+var Net=(()=>{
+const CFG={apiKey:'AIzaSyCJrce9K5svXlkBm5VbMK8AoK0KapVpZRE',authDomain:'matgo-16f57.firebaseapp.com',
+  databaseURL:'https://matgo-16f57-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'matgo-16f57',appId:'1:265071581917:web:ce1d75bee8857fb9c41934'};
+const SITE='https://charlesmusic.github.io/matgo/',STALE=3*3600e3,KEY='matgoNet';
+const $=s=>document.querySelector(s);
+const clean=s=>String(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,8);
+const other=r=>r==='h'?'g':'h';
+
+/* ---------- 서버 ---------- */
+let B=null,uid='';
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('load'));document.head.append(s)});
+async function firebaseBackend(){
+  if(!window.firebase||!firebase.database)for(const n of ['app','auth','database'])await script(`lib/firebase-${n}-compat.js`);
+  if(!firebase.apps.length)firebase.initializeApp(CFG);
+  const cr=await firebase.auth().signInAnonymously(),db=firebase.database(),R=p=>db.ref(p);
+  return {uid:cr.user.uid,now:()=>firebase.database.ServerValue.TIMESTAMP,
+    get:p=>R(p).get().then(s=>s.val()),set:(p,v)=>R(p).set(v),update:(p,v)=>R(p).update(v),
+    putNew:(p,v)=>R(p).transaction(c=>c===null?v:undefined,null,false),
+    on(p,f,err){const r=R(p),h=s=>f(s.val());r.on('value',h,err);return()=>r.off('value',h)},
+    presence(p,f){
+      const c=R('.info/connected'),r=R(p),h=s=>{const on=!!s.val();f(on);if(on)r.onDisconnect().remove().then(()=>r.set(true)).catch(()=>{})};
+      c.on('value',h);return()=>{c.off('value',h);r.onDisconnect().cancel()};
+    }};
+}
+const limit=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error('time')),ms))]);
+async function connect(){if(!B){B=await limit(window.__NETB?window.__NETB():firebaseBackend(),15000);uid=B.uid}return B}
+
+/* ---------- 방 ---------- */
+let code='',role='',room=null,offs=[],live=false,meOn=true;
+let curN=0,K=0,log={},waits=[],cur=null,lounge=false,making=0,proxy=false,oppWas=true,since=0;
+const path=x=>`rooms/${code}${x?'/'+x:''}`;
+const opp=()=>(room&&room[other(role)])||{};
+const me=()=>({uid,nick:clean(Settings.get('nick')),char:UI.meChar().id});
+const oppChar=()=>CHARS.find(c=>c.id===+opp().char)||CHARS[0];
+const names=()=>[clean(Settings.get('nick'))||'나',clean(opp().nick)||oppChar().n];
+const save=v=>{try{v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch(e){}};
+const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const fresh=r=>r&&r.t>Date.now()-STALE;
+
+function enter(c,r){
+  code=c;role=r;room=null;curN=0;K=0;log={};waits=[];cur=null;making=0;proxy=false;oppWas=true;live=true;lounge=true;
+  save({code,role,uid});
+  offs=[B.on(path(),onRoom,()=>gone('방에 연결할 수 없어요.')),B.presence(path('on/'+role),v=>{meOn=v;bar()})];
+  const t=setInterval(bar,1000);offs.push(()=>clearInterval(t));
+}
+async function create(){
+  if(!await start())return;
+  for(let i=0;i<30;i++){
+    const c=String(1000+Math.random()*9000|0),old=await B.get('rooms/'+c).catch(()=>1);
+    if(old===1||fresh(old))continue;
+    const v={t:B.now(),h:me(),set:{stake:Money.stake(),joker:Settings.get('joker')|0,steal:!!Settings.get('jokerSteal')},rd:{h:{n:1,m:Money.get(2,0)}}};
+    try{await B.set('rooms/'+c,v)}catch(e){continue}
+    enter(c,'h');return;
+  }
+  gone('방을 만들지 못했어요. 잠시 뒤 다시 해 주세요.');
+}
+async function join(c){
+  c=String(c||'').replace(/\D/g,'');
+  if(c.length!==4)return gone('방 번호는 숫자 네 자리예요.');
+  if(!await start())return;
+  let r;
+  try{r=await B.get('rooms/'+c)}catch(e){return gone('이미 두 사람이 치고 있는 방이에요.')}
+  if(!fresh(r)||!r.h||(r.bye&&(r.bye.h||r.bye.g)))return gone(`${c}번 방이 없어요. 번호를 다시 확인해 주세요.`);
+  if(r.h.uid===uid)return enter(c,'h');
+  if(r.g&&r.g.uid===uid)return enter(c,'g');
+  if(r.g)return gone('이미 두 사람이 치고 있는 방이에요.');
+  try{await B.set(`rooms/${c}/g`,me())}catch(e){return gone('방금 다른 사람이 먼저 들어갔어요.')}
+  enter(c,'g');
+  B.set(path('rd/g'),{n:1,m:Money.get(2,0)});
+}
+/* 연결 준비 + 내 돈이 없으면 먼저 파산 이벤트 */
+async function start(){
+  UI.closePanel();
+  if(Money.get(2,0)<=0&&!await BustEvent.run(2,0))return false;
+  box('<h2>연결하는 중…</h2>',[{t:'취소',cls:'gray',f:()=>leave(true)}]);
+  try{await connect();return true}catch(e){gone('서버에 연결하지 못했어요. 인터넷을 확인해 주세요.');return false}
+}
+
+function onRoom(v){
+  if(!live)return;
+  room=v;
+  if(!v||!v.h)return gone('방이 닫혔어요.');
+  log=v.mv||{};
+  const on=!!(v.on&&v.on[other(role)]);
+  if(on&&!oppWas)proxy=false;
+  if(on!==oppWas){oppWas=on;since=Date.now()}
+  if(byeCheck())return;
+  const g=v.game;
+  if(g&&g.n>curN)return begin(g);
+  const w=waits;waits=[];
+  for(const x of w)if(log[x.key]!==undefined)x.r(log[x.key]);else waits.push(x);
+  if(lounge)waiting();
+  deal();bar();
+}
+/* 두 사람이 준비되면 방장이 패를 섞어 새 판을 올린다 */
+function deal(){
+  if(role!=='h'||!room.g||!room.rd||!room.rd.h||!room.rd.g)return;
+  const n=curN+1;if(room.rd.h.n!==n||room.rd.g.n!==n||making===n)return;
+  making=n;
+  const p=Game.netNext(),deck=Engine.shuffle(Engine.newDeck().concat(Engine.jokers(room.set.joker))).map(c=>c.id).join(',');
+  B.update(path(),{t:B.now(),mv:null,game:{n,deck,st:n===1?(Math.random()<.5?1:0):p.starter,nag:n===1?0:p.nag,hm:room.rd.h.m,gm:room.rd.g.m}}).catch(()=>{making=0});
+}
+const won=x=>Number.isFinite(+x)&&+x>0?Math.min(+x,1e13):Money.START;
+function begin(g){
+  curN=g.n;K=0;lounge=false;cur=null;waits=[];proxy=false;
+  const all={};Engine.newDeck().concat(Engine.jokers(3)).forEach(c=>all[c.id]=c);
+  let d=String(g.deck).split(',').map(i=>all[+i]);
+  if(role==='g')d=d.slice(10,20).concat(d.slice(0,10),d.slice(20));
+  boxClose();UI.closePanel();
+  Game.startNet({deck:d,starter:role==='h'?+g.st:1-g.st,nag:g.nag|0,stake:+room.set.stake||Money.STAKES[0][0],
+    joker:room.set.joker|0,jokerSteal:!!room.set.steal,money:role==='h'?[won(g.hm),won(g.gm)]:[won(g.gm),won(g.hm)]});
+  bar();
+}
+
+/* ---------- 고른 것 주고받기 ----------
+ * 종류: c 낼 패 · b 폭탄 · s 흔들기 · p 가져갈 패 · o 고 · k 국진. 먼저 올라간 값이 이긴다(putNew) */
+const enc=v=>v===true?'1':v===false?'0':String(v);
+const dec=(k,v)=>k==='c'||k==='p'?+v:k==='k'?v:v==='1';
+const put=(key,v)=>B.putNew(path('mv/'+key),v).catch(()=>{});
+async function decide(p,kind,ask,ai){
+  const key='m'+K++;
+  let v=log[key];
+  if(v===undefined){
+    let answered=false;
+    const got=new Promise(r=>waits.push({key,r}));
+    cur={p,key,kind,ai};since=Date.now();
+    if(byeCheck())return new Promise(()=>{});
+    if(p===0)Promise.resolve(ask()).then(x=>{answered=true;if(log[key]===undefined&&live)put(key,kind+enc(x))});
+    else if(proxy)act();
+    bar();
+    v=await got;
+    if(p===0&&!answered)UI.dropAsk();
+    cur=null;bar();
+  }
+  if(String(v)[0]!==kind){gone('두 화면이 서로 어긋났어요. 방을 새로 만들어 주세요.');return new Promise(()=>{})}
+  return dec(kind,String(v).slice(1));
+}
+/* 상대가 끊기거나 오래 자리를 비우면 컴퓨터가 대신 친다 */
+function act(){if(cur&&cur.p===1)put(cur.key,cur.kind+enc(cur.ai()))}
+function bar(){
+  const e=$('#netBar');if(!e)return;
+  let t='',btn='';
+  if(live&&!lounge){
+    const n=names()[1],s=(Date.now()-since)/1000;
+    if(!meOn)t='인터넷이 끊겼어요. 다시 연결하는 중…';
+    else if(!oppWas){t=proxy?`${n}님이 돌아올 때까지 컴퓨터가 대신 쳐요`:`${n}님 연결이 끊겼어요. 기다리는 중…`;if(!proxy&&cur&&cur.p===1&&s>15)btn='컴퓨터가 대신 치기'}
+    else if(cur&&cur.p===1&&s>60){t=`${n}님이 오래 생각하고 있어요`;btn='컴퓨터가 대신 치기'}
+  }
+  e.hidden=!t;const h=t?`<span>${t}</span>${btn?`<button type="button">${btn}</button>`:''}`:'';
+  if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;const b=e.querySelector('button');if(b)b.onclick=()=>{if(!oppWas)proxy=true;act();bar()}}
+}
+
+/* ---------- 다음 판 준비 · 나가기 ---------- */
+function ready(msg){
+  if(!live)return;
+  lounge=true;loungeMsg=msg||'';
+  if(byeCheck())return;
+  waiting();
+  B.set(path('rd/'+role),{n:curN+1,m:Money.get(2,0)}).catch(()=>{});
+}
+function byeCheck(){
+  if(!room||!room.bye||!room.bye[other(role)]||!(cur||lounge))return false;
+  gone(`${names()[1]}님이 나갔어요.`);return true;
+}
+function leave(menu){
+  if(live){
+    live=false;offs.forEach(f=>{try{f()}catch(e){}});offs=[];
+    const r=room||{},alone=!r.g||!!(r.bye&&r.bye[other(role)]);
+    (alone&&r.h?B.set(path(),null):B.update(path(),{['bye/'+role]:true,['on/'+role]:null})).catch(()=>{});
+  }
+  save(null);cur=null;waits=[];lounge=false;boxClose();bar();
+  if(menu)Game.showMenu();
+}
+/* 안내를 보여 주고 메뉴로 */
+function gone(msg){leave();box(`<h2>${msg}</h2>`,[{t:'메뉴로',f:()=>{boxClose();Game.showMenu()}}])}
+
+/* ---------- 화면 ---------- */
+let boxOn=false,loungeMsg='';
+function box(html,btns){
+  const m=$('#modal');boxOn=true;m.className='';
+  m.innerHTML=`<div class="box">${html}<div class="btns">${btns.map((b,i)=>`<button type="button" data-n="${i}" class="${b.cls||''}">${b.t}</button>`).join('')}</div></div>`;
+  m.onclick=e=>{const b=e.target.closest('button[data-n]');if(b)btns[+b.dataset.n].f(b)};
+}
+function boxClose(){if(!boxOn)return;boxOn=false;const m=$('#modal');m.className='hide';m.innerHTML='';m.onclick=null}
+let shown='';
+function waiting(){
+  const out={t:'나가기',cls:'gray',f:()=>leave(true)},s=room&&room.set,has=room&&room[other(role)],k=[code,!!has,oppWas,loungeMsg,curN].join();
+  if(boxOn&&shown===k)return;shown=k;
+  if(!has)return box(`<h2>방 번호</h2><div class="ncode">${code}</div><p>친구가 이 번호로 들어오면 바로 시작해요.${s?`<br>1점당 ${Money.fmt(s.stake)} · 조커 ${s.joker?s.joker+'장':'없음'}`:''}</p>`,[{t:'카톡으로 초대',f:invite},out]);
+  box(`<h2>${names()[1]}님을 기다리는 중…</h2><img class="nface" src="${oppChar().img}" alt=""><p>${!oppWas?'연결이 끊겼어요. 돌아오면 이어서 해요.':loungeMsg||'준비되면 바로 시작해요.'}</p>`,[out]);
+}
+async function invite(b){
+  const url=SITE+'?r='+code,text=`맞고 한 판 어때요? 방 번호 ${code}`;
+  if(navigator.share){try{await navigator.share({title:'맞고',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text+'\n'+url);b.textContent='복사했어요. 카톡에 붙여 넣으세요'}
+  catch(e){b.textContent=url}
+}
+const okPlace=()=>!!window.__NETB||/github\.io$|^localhost$/.test(location.hostname);
+const nameBox=()=>`<label class="nick">내 이름<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="닉네임" value="${clean(Settings.get('nick'))}"></label>`;
+function open(){
+  if(!okPlace())return UI.panel(`<h2>친구와 2인용</h2><p>2인용은 인터넷 주소로 연 맞고에서 할 수 있어요.<br><b>${SITE.replace('https://','')}</b></p>`);
+  const s=saved();
+  const p=UI.panel(`<div class="shd"><h2>친구와 2인용</h2>${nameBox()}<button type="button" class="sbtn gray" data-close>닫기</button></div>
+<div class="nlob">${s?`<button type="button" class="sbtn nback" id="nBack">${s.code}번 방으로 돌아가기</button>`:''}
+<div><h3>방 만들기</h3><p>번호를 친구에게 알려 주세요.<br>1점당 ${Money.fmt(Money.stake())}</p><button type="button" class="sbtn" id="nMake">방 만들기</button></div>
+<div><h3>친구 방에 들어가기</h3><input id="nCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방 번호 4자리"><button type="button" class="sbtn" id="nJoin">들어가기</button></div></div>`,[],'wide');
+  if(s)$('#nBack').onclick=()=>join(s.code);
+  $('#nMake').onclick=create;
+  const go=()=>join($('#nCode').value);
+  $('#nJoin').onclick=go;$('#nCode').onkeydown=e=>{if(e.key==='Enter')go()};
+  return p;
+}
+/* 초대 링크(?r=1234)로 열었을 때 */
+function fromLink(){
+  const m=/[?&]r=(\d{4})\b/.exec(location.search);if(!m||!okPlace())return;
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  UI.panel(`<h2>맞고 초대가 왔어요!</h2><p>방 번호 <b>${m[1]}</b></p>${nameBox()}<div class="btns"><button type="button" id="nGo">들어가기</button></div>`,[]);
+  $('#nGo').onclick=()=>join(m[1]);
+}
+return {open,join,fromLink,decide,ready,leave,names,oppChar,active:()=>live,fast:()=>live&&log['m'+K]!==undefined,
+  _:{state:()=>({code,role,curN,K,cur:cur&&cur.kind,log,room})}};
+})();
