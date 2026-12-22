@@ -370,11 +370,14 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #menu{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,80px);background:linear-gradient(rgba(14,30,18,.72),rgba(14,30,18,.82)),#3b2a1a url(bg.jpg) center/cover;padding:env(safe-area-inset-top) 3vw env(safe-area-inset-bottom);overflow:auto}
 .mL{display:flex;flex-direction:column;align-items:center;gap:clamp(6px,2vh,18px)}
 #menu h1{font-size:clamp(40px,14vh,96px);margin:0;letter-spacing:.12em;font-weight:900;text-shadow:0 4px 0 #b71c1c,0 0 30px #000;line-height:1}
-/* 찰스노래방과 같은 알약 찰스 로고 */
-#logo{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,14px)}
+/* 광 다섯 장, 그 아래 알약 찰스(찰스노래방 로고) + 제목 */
+#fan{display:flex;height:calc(var(--w)*1.75);--w:min(clamp(44px,11vh,92px),17vw)}
+#fan .card{transform-origin:50% 120%}
+#fan .card+.card{margin-left:calc(var(--w)*-.3)}
+#logo{display:flex;align-items:center;gap:clamp(8px,1.4vh,14px)}
 #logo img{display:block}
-#logo .lg{height:clamp(84px,20vh,190px);border-radius:22%;box-shadow:0 6px 20px #0008}
-#logo .lt{height:clamp(44px,10vh,92px)}
+#logo .lg{height:clamp(46px,10.5vh,96px);border-radius:22%;box-shadow:0 6px 20px #0008}
+#logo .lt{height:clamp(44px,9.5vh,88px)}
 #mBy{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;color:#f3ebd9;opacity:.75}
 .mbtns{display:flex;gap:clamp(8px,1.6vw,20px);flex-wrap:wrap;justify-content:center}
 .mbtns button{background:#fffaf0;color:#1b4d2c;border:0;border-radius:14px;padding:.45em 1.3em;font-size:clamp(17px,4.6vh,28px);font-weight:900;box-shadow:0 4px 0 #9e8f6a;min-height:48px;min-width:7em}
@@ -416,9 +419,9 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #mStake .seg button{min-width:5em}
 /* 키 낮은 화면 (앱 안에서 열 때, 주소창 있는 브라우저) */
 @media (max-height:400px){
-  #logo{flex-direction:row;gap:10px}
-  #logo .lg{height:clamp(44px,16vh,64px)}
-  #logo .lt{height:clamp(34px,12.5vh,50px)}
+  #fan{--w:clamp(16px,calc(15.5vh - 29px),33px)}
+  #menu.upd #fan{display:none}
+  #logo .lg,#logo .lt{height:clamp(32px,11.5vh,44px)}
   #menu{gap:clamp(12px,3vw,40px)}
   #menu h1{font-size:clamp(30px,14vh,52px);text-shadow:0 3px 0 #b71c1c,0 0 20px #000}
   .mL{gap:8px}
@@ -503,6 +506,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 </style>
 <div id="menu">
   <div class="mL">
+    <div id="fan" aria-hidden="true"></div>
     <h1 id="logo"><img class="lg" src="img/logo.webp" alt=""><img class="lt" src="img/title.svg" alt="찰스맞고"></h1>
     <button id="mUpd" type="button" hidden>새 버전이 있어요. 누르면 바로 바뀌어요</button>
     <div class="mbtns">

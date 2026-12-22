@@ -428,6 +428,7 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 function init(){
   const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);document.body.insertAdjacentHTML('afterbegin',bonusSprite());
   fetch('hwatu.svg').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{spr.innerHTML=t}).catch(()=>{spr.innerHTML=HW.sprite(Engine.newDeck())});
+  $('#fan').innerHTML=[1,3,8,11,12].map((m,i)=>cardHTML(Engine.newDeck().find(c=>c.m===m&&c.t==='g'),'').replace('class="card f ','style="transform:rotate('+(i-2)*12+'deg)" class="card f ')).join('');
   if(Settings.get('stake')!==Money.stake())Settings.set('stake',Money.stake());
   $('#mStake').onclick=e=>{const b=e.target.closest('button[data-v]');if(b)setOpt('stake',JSON.parse(b.dataset.v))};
   $('#bMore').onclick=()=>more($('#more').hidden);
