@@ -61,12 +61,24 @@ function enter(c,r){
 }
 /* 닉네임: 세 글자 이상, 다른 사람과 겹치면 안 됨. again(안내) 은 보던 창을 다시 띄운다 */
 const nameKey=n=>clean(n).replace(/[.#$\[\]\/\s]/g,'').toLowerCase();
-const nameBad=()=>{const n=clean(Settings.get('nick'));return !n?'닉네임을 먼저 적어 주세요.':nameKey(n).length<3?'닉네임은 세 글자 이상이어야 해요.':''};
+const nameBad=(n=Settings.get('nick'))=>{n=clean(n);return !n?'닉네임을 먼저 적어 주세요.':nameKey(n).length<3?'닉네임은 세 글자 이상이어야 해요.':''};
 async function claim(){
-  const k=nameKey(Settings.get('nick')),old=Settings.data.netName;
-  try{await limit(B.set('names/'+k,{uid,t:B.now()}),10000)}catch(e){return e&&e.message==='time'?'서버가 대답하지 않아요. 잠시 뒤 다시 해 주세요.':`'${clean(Settings.get('nick'))}' 닉네임은 다른 사람이 쓰고 있어요.`}
+  const n=clean(Settings.get('nick')),r=await grab(n);
+  if(r==='taken'){Settings.data.nickFree=true;Settings.save();return `'${n}' 닉네임은 다른 사람이 쓰고 있어요. 다른 이름을 적어 주세요. 이번에는 무료예요.`}
+  return r?'서버가 대답하지 않아요. 잠시 뒤 다시 해 주세요.':'';
+}
+/* 이름 맡기: '' 됨 · 'taken' 남이 쓰는 중 · 'time' 서버 응답 없음 */
+async function grab(n){
+  const k=nameKey(n),old=Settings.data.netName;
+  try{await limit(B.set('names/'+k,{uid,t:B.now()}),10000)}catch(e){return e&&e.message==='time'?'time':'taken'}
   if(old&&old!==k)B.set('names/'+old,null).catch(()=>{});
   Settings.data.netName=k;Settings.save();return '';
+}
+/* 돈을 내고 바꾸기 전에 겹치는지 먼저 본다. 인터넷이 안 되면 넘어가고, 나중에 겹치면 무료로 다시 정하게 한다 */
+async function checkName(n){
+  if(!okPlace())return '';
+  try{await connect()}catch(e){return ''}
+  return await grab(n)==='taken'?'taken':'';
 }
 async function create(){
   if(!await start(open))return;
@@ -97,6 +109,7 @@ async function join(c,again){
 }
 /* 연결 준비 + 내 돈이 없으면 먼저 파산 이벤트 */
 async function start(again){
+  const i=$('#sheet #nk1');if(i)UI.saveNick(i.value);
   const bad=nameBad();if(bad)return again(bad),false;
   UI.closePanel();
   if(Money.get(2,0)<=0&&!await BustEvent.run(2,0))return false;
@@ -261,12 +274,11 @@ async function invite(b){
   catch(e){b.textContent=url}
 }
 const okPlace=()=>!!window.__NETB||/github\.io$|^localhost$/.test(location.hostname);
-const nameBox=()=>`<label class="nick">닉네임<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="세 글자 이상" value="${clean(Settings.get('nick'))}"></label>`;
 const warn=m=>typeof m==='string'&&m?`<p class="nmsg" role="alert">${m}</p>`:'';
 function open(msg,c0){
   if(!okPlace())return UI.panel(`<h2>친구와 2인용</h2><p>2인용은 인터넷 주소로 연 찰스맞고에서 할 수 있어요.<br><b>${SITE.replace('https://','')}</b></p>`);
   const s=saved();
-  const p=UI.panel(`<div class="shd"><h2>친구와 2인용</h2>${nameBox()}<button type="button" class="sbtn gray" data-close>닫기</button></div>${warn(msg)}<div class="npick"><b>내 캐릭터</b>${faces()}</div>
+  const p=UI.panel(`<div class="shd"><h2>친구와 2인용</h2>${UI.nickBox(()=>open('',c0))}<button type="button" class="sbtn gray" data-close>닫기</button></div>${warn(msg)}${UI.nickTip()}<div class="npick"><b>내 캐릭터</b>${faces()}</div>
 <div class="nlob">${s?`<button type="button" class="sbtn nback" id="nBack">${s.code}번 방으로 돌아가기</button>`:''}
 <div><h3>방 만들기</h3><p>번호를 친구에게 알려 주세요.<br>1점당 ${Money.fmt(Money.stake())}</p><button type="button" class="sbtn" id="nMake">방 만들기</button></div>
 <div><h3>친구 방에 들어가기</h3><input id="nCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방 번호 4자리" value="${/^\d{1,4}$/.test(c0)?c0:''}"><button type="button" class="sbtn" id="nJoin">들어가기</button></div></div>`,[],'wide');
@@ -283,9 +295,9 @@ function fromLink(){
   invited(m[1]);
 }
 function invited(c,msg){
-  UI.panel(`<div class="shd"><h2>찰스맞고 초대가 왔어요!</h2>${nameBox()}</div>${warn(msg)}<div class="npick"><b>내 캐릭터</b>${faces()}</div><div class="btns"><button type="button" id="nGo">${c}번 방에 들어가기</button></div>`,[],'wide');
+  UI.panel(`<div class="shd"><h2>찰스맞고 초대가 왔어요!</h2>${UI.nickBox(()=>invited(c))}</div>${warn(msg)}${UI.nickTip()}<div class="npick"><b>내 캐릭터</b>${faces()}</div><div class="btns"><button type="button" id="nGo">${c}번 방에 들어가기</button></div>`,[],'wide');
   $('#nGo').onclick=()=>join(c,m=>invited(c,m));
 }
-return {record,friends,score,versus,openFriends,open,join,fromLink,decide,ready,leave,names,oppChar,active:()=>live,fast:()=>live&&log['m'+K]!==undefined,
+return {nameBad,checkName,record,friends,score,versus,openFriends,open,join,fromLink,decide,ready,leave,names,oppChar,active:()=>live,fast:()=>live&&log['m'+K]!==undefined,
   _:{state:()=>({code,role,curN,K,cur:cur&&cur.kind,log,room})}};
 })();

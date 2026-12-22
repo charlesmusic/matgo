@@ -13,7 +13,7 @@ const W=1e4,char=()=>UI.curChar();
 
 /* 장면 하나 그리기. btns: [{t,sub,v,cls,off}] */
 function draw({tone='',me='',ch,mood='',line,title,body='',btns=[]}){
-  const e=el();e.hidden=false;e.className=tone;
+  UI.noteOff();const e=el();e.hidden=false;e.className=tone;
   e.innerHTML=`<div class="evL">${ch?`<div class="evSay">${line||''}</div><img class="${mood}" src="${ch.img}" alt="${ch.n}">${me?`<img class="evMe ${me}" src="${UI.meChar().img}" alt="나">`:''}`:`<div class="evBig">💸</div>`}</div>
 <div class="evR"><h2>${title}</h2>${body}<div class="evB">${btns.map((b,i)=>`<button type="button" data-i="${i}" class="${b.cls||''}" ${b.off?'disabled':''}>${b.t}${b.sub?`<small>${b.sub}</small>`:''}</button>`).join('')}</div></div>`;
   return new Promise(res=>{e.onclick=x=>{const b=x.target.closest('.evB button');if(b&&!b.disabled){e.onclick=null;res(btns[+b.dataset.i].v)}}});
@@ -62,9 +62,16 @@ async function meBust(mode,p){
   const ch=char(),who='';
   let first=true;
   for(;;){
+    const n=Money.left();
+    if(!n){
+      const q=draw({tone:'lose',me:'sad',ch,mood:'joy',line:'오늘은 그만하고 푹 쉬어. 내일 또 붙자고!',title:'오늘 충전은 <b>끝!</b>',
+        body:`<p>돈이 한 푼도 없는데, 하루 ${Money.REFILL}번인 충전을 다 썼어요.</p><p>밤 12시가 지나면 다시 ${Money.REFILL}번 충전할 수 있어요.<br><b>${Money.untilMidnight()}</b> 남았어요.</p>`,btns:[{t:'메뉴로',v:0}]});
+      if(first){snd('lose');rain('🍂',12)}
+      await q;return close(0);
+    }
     const debt=Money.debt();
     const q=draw({tone:'lose',me:'sad',ch,mood:'joy',line:ch?pick(ch.youbroke):'',title:`${who}<b>파산…</b>`,
-      body:`<p>${who?who+'돈이':'돈이'} 한 푼도 없어요. 어떻게 마련할까요?</p>`,
+      body:`<p>${who?who+'돈이':'돈이'} 한 푼도 없어요. 어떻게 마련할까요?<br>${n===1?'⚠️ <b>오늘 마지막 충전</b>이에요. 또 파산하면 밤 12시까지 기다려야 해요.':`오늘 충전 <b>${n}번</b> 남았어요. (하루 ${Money.REFILL}번)`}</p>`,
       btns:[{t:'🙏 싹싹 빌기',sub:'5초 연타! 200만~600만원',v:'beg'},
         {t:'🎴 마지막 한 장',sub:'운에 맡기기! 100만~1,000만원',v:'draw'},
         {t:'📜 꿔 쓰기',sub:debt?`빚 ${Money.fmt(debt)}부터 갚아야 해요`:'1,000만원 · 이자가 세요',v:'loan',off:!!debt},
@@ -75,6 +82,7 @@ async function meBust(mode,p){
     const got=v==='beg'?await beg(ch):v==='draw'?await lastCard(ch):await loan(ch);
     if(!got)continue;
     if(v==='loan')Money.loan();else Money.give(mode,p,got);
+    UI.note(`${Money.fmt(got)}을 충전했어요. ${Money.left()?`오늘 ${Money.left()}번 더 충전할 수 있어요.`:'오늘 충전은 이게 마지막이에요!'}`);
     return close('again');
   }
 }

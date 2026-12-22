@@ -39,16 +39,32 @@ const broke=mode=>get(mode,0)<=0?0:1;   // 누가 파산했는지 (canPlay 가 �
 /* 파산 이벤트에서 부르는 것들 */
 const LOAN={get:10000000,owe:15000000};
 const debt=()=>W().debt||0;
-function loan(){W().me+=LOAN.get;if(T)T[0]=W().me;W().debt=debt()+LOAN.owe;Settings.save()}
-function give(mode,p,n){put(mode,p,get(mode,p)+n);Settings.save()}
+/* 하루 충전 제한: 파산해서 돈을 마련할 때마다 1번. 기록 초기화로도 돈이 늘면 1번으로 센다. 밤 12시(기기 시각)에 새로 시작 */
+const REFILL=7,NICKFEE=7000000;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function R(){const D=Settings.data;if(!D.refill||D.refill.d!==today())D.refill={d:today(),n:0};return D.refill}
+const left=()=>Math.max(0,REFILL-R().n);
+const use=()=>{R().n++};
+function untilMidnight(){const n=new Date(),m=Math.max(1,Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4)),h=Math.floor(m/60);return (h?h+'시간 ':'')+(m%60?m%60+'분':'').trim()}
+/* 닉네임 값처럼 내 지갑에서 쓰는 돈. 0원이 되면 파산이라 1만원은 남아야 한다 */
+const lack=n=>Math.max(0,n+10000-W().me);
+function pay(n){if(lack(n))return false;W().me-=n;Settings.save();return true}
+function loan(){if(left()<=0)return;use();W().me+=LOAN.get;if(T)T[0]=W().me;W().debt=debt()+LOAN.owe;Settings.save()}
+function give(mode,p,n){if(p===0){if(left()<=0)return;use()}put(mode,p,get(mode,p)+n);Settings.save()}
 function refillOpp(){W().opp[oppId()]=START;Settings.save()}
 function setTwo(a){T=a&&a.slice()}   // 2인용 판 시작: [내 돈, 상대 돈, 판 이름] · 방을 나가면 null
 function addTrophy(id){const t=W().tro||(W().tro={});t[id]=(t[id]||0)+1;Settings.save()}
-function reset(){Settings.data.wallet=null;W();Settings.save()}
+/* 기록 초기화. 돈이 늘어나는 초기화는 충전 1번으로 세고, 오늘 충전을 다 썼으면 돈과 빚은 그대로 둔다 */
+const resetKind=()=>W().me>=START?'free':left()>0?'refill':'keep';
+function reset(){
+  const k=resetKind(),{me,debt:d}=W();if(k==='refill')use();
+  Settings.data.wallet=null;W();if(k==='keep'){W().me=me;W().debt=d||0}
+  Settings.save();return k;
+}
 function fmt(n){
   const s=n<0?'-':'';n=Math.abs(n);const e=Math.floor(n/1e8),m=Math.floor(n%1e8/1e4);
   return s+(e?e.toLocaleString()+'억':'')+(e&&m?' ':'')+(m||!e?(m?m.toLocaleString()+'만':'0'):'')+'원';
 }
 return {START,STAKES,stake,get,limit,settle,canPlay,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0}),
-  LOAN,debt,loan,give,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
+  REFILL,NICKFEE,left,untilMidnight,lack,pay,resetKind,LOAN,debt,loan,give,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
 })();

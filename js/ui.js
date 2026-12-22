@@ -192,7 +192,7 @@ function ask(html,btns,cover=false,boxCls=''){
 /* 위층 창: 게임 진행(대화상자)과 겹쳐도 서로 지우지 않는다. 바깥을 누르거나 Esc 로 닫힘 */
 let panelDone=null;
 function panel(html,btns=[{t:'닫기',v:0}],boxCls=''){
-  closePanel();
+  closePanel();noteOff();
   return new Promise(res=>{
     const m=$('#sheet');m.className='';
     m.innerHTML=`<div class="box ${boxCls}">${html}${btns.length?btnsHTML(btns):''}</div>`;
@@ -279,7 +279,7 @@ function recordGame(res){
 function recordNagari(){loadStats()[ctx().mode].n++;ST[ctx().mode].nag++;saveStats()}
 function resetRecords(){
   ST={'1':blank(),'2':blank()};saveStats();
-  const D=Settings.data;D.t1=[0,0];D.t2=[0,0];D.friends=[];Money.reset();
+  const D=Settings.data;D.t1=[0,0];D.t2=[0,0];D.friends=[];return Money.reset();
 }
 
 /* ---------- 설정 ---------- */
@@ -340,8 +340,56 @@ let pickFrom='menu';
 /* 내 모습: 캐릭터와 닉네임 */
 function openMe(){
   const cur=meChar().id,op=curChar().id;
-  return panel(`<div class="shd"><h2>내 모습</h2><label class="nick">닉네임<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="나" value="${nick('nick')}"></label><button type="button" class="sbtn" data-close>완료</button></div><div class="pk-grid">${CHARS.map(c=>`<button type="button" data-me="${c.id}" aria-pressed="${c.id===cur}" ${c.id===op?'disabled':''}><img src="${c.img}" alt="">${c.id===op?'지금 상대':c.n}</button>`).join('')}</div>`,[],'wide');
+  return panel(`<div class="shd"><h2>내 모습</h2>${nickBox(openMe)}<button type="button" class="sbtn" data-medone>완료</button></div>${nickTip()}<div class="pk-grid">${CHARS.map(c=>`<button type="button" data-me="${c.id}" aria-pressed="${c.id===cur}" ${c.id===op?'disabled':''}><img src="${c.img}" alt="">${c.id===op?'지금 상대':c.n}</button>`).join('')}</div>`,[],'wide');
 }
+/* 닉네임: 처음 정할 때(또는 짧거나 남과 겹쳐서 다시 정할 때)는 무료, 그다음부터는 Money.NICKFEE */
+let nickBack=null;
+const nickFree=()=>!!Settings.data.nickFree||!!Net.nameBad();
+const FEE=()=>Money.fmt(Money.NICKFEE);
+const nickIn=v=>`<label class="nick">닉네임<input id="nk1" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="세 글자 이상" value="${v}"></label>`;
+function nickBox(back){
+  nickBack=back;
+  return nickFree()?nickIn(nick('nick')):`<div class="nick"><b>${nick('nick')}</b><button type="button" class="sbtn gray" data-renick>닉네임 바꾸기</button></div>`;
+}
+const nickTip=()=>nickFree()?`<p class="ntip">지금 정하는 닉네임은 <b>무료</b>예요. 나중에 바꾸면 ${FEE()}이 들어요.</p>`:'';
+function saveNick(v){Settings.data.nickFree=false;Settings.set('nick',clean(v));refreshWho()}
+const ro=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;if(c<0||c>11171)return '(으)로';const f=c%28;return f&&f!==8?'으로':'로'};
+function nickMsg(t){let e=$('#sheet .nmsg');if(!e){e=document.createElement('p');e.className='nmsg';e.setAttribute('role','alert');const h=$('#sheet .shd');h?h.after(e):$('#sheet .box').prepend(e)}e.textContent=t}
+function meDone(){
+  const i=$('#nk1');
+  if(i&&clean(i.value)){
+    const v=clean(i.value),bad=Net.nameBad(v);if(bad)return nickMsg(bad);
+    if(v!==nick('nick')||Settings.data.nickFree){saveNick(v);note(`닉네임을 '${v}'${ro(v)} 정했어요.`)}
+  }
+  closePanel(0);
+}
+/* 돈 내고 닉네임 바꾸기 */
+function openNick(){
+  const back=nickBack,cur=nick('nick'),me=Money.get(1,0),lack=Money.lack(Money.NICKFEE);
+  const go=()=>{closePanel(0);back&&back()};
+  const head=`<div class="shd"><h2>닉네임 바꾸기</h2><button type="button" class="sbtn gray" id="nkNo">돌아가기</button></div>`;
+  if(online()){panel(`${head}<p>친구와 치는 동안에는 닉네임을 바꿀 수 없어요.<br>방에서 나온 뒤에 바꿔 주세요.</p>`,[],'wide');$('#nkNo').onclick=go;return}
+  if(lack){panel(`${head}<p>닉네임을 바꾸려면 <b>${FEE()}</b>이 들어요.<br>지금 내 돈은 <b>${Money.fmt(me)}</b>이에요. <b>${Money.fmt(lack)}</b>을 더 따면 바꿀 수 있어요.</p><p class="ntip">돈을 내고도 1만원은 남아 있어야 해요.</p>`,[],'wide');$('#nkNo').onclick=go;return}
+  panel(`${head}<div class="nkp"><p>지금 닉네임 <b>${cur}</b></p>${nickIn('').replace('>닉네임<','>새 닉네임<')}<p>내 돈 ${Money.fmt(me)} → 바꾼 뒤 <b>${Money.fmt(me-Money.NICKFEE)}</b></p><button type="button" class="sbtn" id="nkPay">${FEE()} 내고 바꾸기</button></div>`,[],'wide');
+  $('#nkNo').onclick=go;
+  const b=$('#nkPay');
+  b.onclick=async()=>{
+    const v=clean($('#nk1').value),bad=Net.nameBad(v);
+    if(bad)return nickMsg(bad);
+    if(v===cur)return nickMsg('지금 쓰는 닉네임과 같아요. 돈은 내지 않았어요.');
+    b.disabled=true;b.textContent='확인하는 중…';
+    const r=await Net.checkName(v);
+    if(!b.isConnected)return;                    // 기다리는 동안 창을 닫았으면 바꾸지 않고 돈도 내지 않는다
+    b.disabled=false;b.textContent=`${FEE()} 내고 바꾸기`;
+    if(r==='taken')return nickMsg(`'${v}' 닉네임은 다른 사람이 쓰고 있어요. 돈은 내지 않았어요.`);
+    if(!Money.pay(Money.NICKFEE))return openNick();
+    saveNick(v);go();note(`'${v}'${ro(v)} 바꿨어요. ${FEE()}을 내서 ${Money.fmt(Money.get(1,0))} 남았어요.`);
+  };
+}
+/* 화면 위쪽에 잠깐 뜨는 안내 */
+let noteT=0;
+const noteOff=()=>$('#note').classList.remove('on');   // 다른 창이 뜨면 지난 안내는 치운다
+function note(t){const e=$('#note');e.textContent=t;e.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>e.classList.remove('on'),4200)}
 /* 이름이나 모습이 바뀌면 보이는 곳을 모두 새로 그린다 */
 function refreshWho(){oppBtn();if($('#menu').style.display!=='none')menuRecords();if(ctx().S)render()}
 /* 게임 끝내기: 앱 창을 닫아 보고, 브라우저가 막으면 마침 화면을 보여 준다 */
@@ -368,6 +416,8 @@ function setMe(id){
 }
 function settingsClick(e){
   if(e.target.closest('[data-close]'))return closePanel(0);
+  if(e.target.closest('[data-medone]'))return meDone();
+  if(e.target.closest('[data-renick]'))return openNick();
   {
     const pk=e.target.closest('[data-pick]');
     if(pk){openPicker(pk.dataset.pick);return}
@@ -383,9 +433,9 @@ function settingsClick(e){
     if(b){const k=b.parentNode.dataset.k,v=JSON.parse(b.dataset.v);setOpt(k,v);
       b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
     const box=$('#rstBox');if(!box)return;
-    if(e.target.id==='rstGo'){box.innerHTML='<span>정말 지울까요?</span><button type="button" id="rstYes">지우기</button><button type="button" class="gray" id="rstNo">취소</button>';$('#rstNo').focus()}
+    if(e.target.id==='rstGo'){box.innerHTML='<span>'+{free:'돈도 1,000만원으로 돌아가요.',refill:`돈이 1,000만원이 되고, 오늘 충전 1번을 써요(지금 ${Money.left()}번 남음).`,keep:'오늘 충전을 다 써서 돈과 빚은 그대로예요. 기록만 지워요.'}[Money.resetKind()]+' 지울까요?</span><button type="button" id="rstYes">지우기</button><button type="button" class="gray" id="rstNo">취소</button>';$('#rstNo').focus()}
     else if(e.target.id==='rstNo'){box.innerHTML='<button type="button" id="rstGo">초기화</button>'}
-    else if(e.target.id==='rstYes'){resetRecords();box.innerHTML='<span>초기화했어요 ✓</span>';if($('#menu').style.display!=='none')menuRecords()}
+    else if(e.target.id==='rstYes'){const k=resetRecords();box.innerHTML=`<span>${k==='keep'?'기록을 지웠어요. 돈은 그대로예요 ✓':'초기화했어요 ✓'}</span>`;if($('#menu').style.display!=='none')menuRecords()}
   }
 }
 let sndLab=()=>{};
@@ -396,7 +446,7 @@ function recCard(title,sub,T,N,st,mode){
   const done=st.w[0]+st.w[1],rate=done?Math.round(st.w[0]/done*100)+'%':'-';
   const cells=[['판 수',st.n],['승 · 패',`${st.w[0]}·${st.w[1]}`],['승률',rate],['최고 점수',st.best[0]]];
   const f=mode===2&&Net.friends()[0];
-  return `<div class="rec"${mode===2?' id="mFr" role="button" tabindex="0"':''}><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>내 돈 ${money(0)}</div><div>${N[1]} ${money(1)}</div><div>전리품 ${Object.keys(Money.trophies()).length}/${CHARS.length} · 상대 파산 ${ms.ko} · 내 파산 ${ms.bust}${Money.debt()?' · 빚 '+Money.fmt(Money.debt()):''}</div>`:`<div>${f?`${f.n}님과 <b>${Net.score(f)}</b>`:'친구와 치면 전적이 쌓여요'}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
+  return `<div class="rec"${mode===2?' id="mFr" role="button" tabindex="0"':''}><h3>${title}<span>${sub}</span></h3>${mode===1?`<div>내 돈 ${money(0)} · 오늘 충전 ${Money.left()}/${Money.REFILL}번 남음</div><div>${N[1]} ${money(1)}</div><div>전리품 ${Object.keys(Money.trophies()).length}/${CHARS.length} · 상대 파산 ${ms.ko} · 내 파산 ${ms.bust}${Money.debt()?' · 빚 '+Money.fmt(Money.debt()):''}</div>`:`<div>${f?`${f.n}님과 <b>${Net.score(f)}</b>`:'친구와 치면 전적이 쌓여요'}</div>`}<div class="st">${cells.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('')}</div></div>`;
 }
 function menuRecords(){
   const D=Settings.data,st=loadStats();
@@ -432,7 +482,7 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 <h3>특수</h3><ul><li><b>쪽</b>: 낸 패가 짝이 없었는데 뒤집은 패와 맞음 → 상대 피 1장</li><li><b>뻑</b>: 낸 패와 뒤집은 패가 같은 달 바닥 패에 겹침 → 3장이 바닥에 남고, 나중에 가져가는 사람이 피 1장 (<b>뻑 먹기</b>). 내가 싼 뻑을 내가 먹으면 <b>자뻑</b>(피 1장). 단, <b>마지막 턴</b>에 먹은 뻑은 피를 뺏지 않습니다.</li><li><b>쓰리뻑</b>: 한 판에 뻑을 3번 싸면 바로 10점으로 승리 (흔들기·폭탄·나가리 배수는 적용, 피박·광박은 없음)</li><li>첫뻑·첫따닥·연뻑 추가 점수는 없습니다.</li><li><b>따닥</b>: 바닥 2장 + 낸 패 + 뒤집은 패가 모두 같은 달 → 4장 + 피 1장</li><li><b>싹쓸이</b>: 바닥을 다 비움 → 피 1장</li><li><b>흔들기</b>: 같은 달 3장 보유 시 ×2 · <b>폭탄</b>: 3장 보유 + 바닥 1장 → 한꺼번에 가져오고 ×2 + 피 1장</li><li><b>총통</b>: 처음 받은 패에 같은 달 4장 → 바로 10점 승리. 조커를 내고 가져온 패로 4장이 되어도 총통입니다.</li><li><b>바닥 총통</b>: 처음 바닥에 같은 달 4장이 깔리면 선이 10점으로 승리합니다.</li></ul>
 <h3>조커(보너스패)</h3><ul><li>설정에서 없음 / 2장(쌍피 2) / 3장(쌍피 2 + 쓰리피 1)을 고릅니다. 바꾼 규칙은 다음 판부터 적용돼요.</li><li>손에 든 조커를 내면 바로 내 피로 가져오고, 더미에서 한 장을 손으로 가져와 <b>한 번 더</b> 칩니다.</li><li>더미를 뒤집다 나온 조커는 뒤집은 사람이 가져가고 한 장 더 뒤집습니다.</li><li>처음 바닥에 깔린 조커는 선이 가져갑니다.</li><li><b>조커 피 뺏기</b>(기본 켬): 조커를 가져갈 때마다 상대 피 1장을 뺏습니다. 처음 바닥 조커는 상대에게 피가 생기면 그때 뺏습니다. 설정에서 끄면 오리지널 규칙(뺏지 않음)입니다.${Settings.get('jokerSteal')?'':' <i>(지금: 꺼짐)</i>'}</li><li>피를 뺏길 때는 낱장 피부터 나가고, 없으면 쌍피·조커 순서로 나갑니다.</li></ul>
 <h3>배수</h3><ul><li>피박(피로 났는데 상대 피 1~7장, 0장은 면제) ×2, 광박(광으로 났는데 상대 광 0장) ×2, 멍따(열끗 7장 이상) ×2, 고박(상대가 고 했다가 짐) ×2</li><li>나가리(아무도 못 남)가 되면 다음 판 ×2</li></ul>
-<h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 내 돈은 1인용과 2인용에서 함께 씁니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없어요. <b>싹싹 빌기</b>(5초 연타, 200만~600만원), <b>마지막 한 장</b>(100만~1,000만원), <b>꿔 쓰기</b>(1,000만원) 중 하나로 돈을 마련합니다.</li><li>꿔 쓰면 빚이 1,500만원이고, 이길 때마다 딴 돈의 30%로 갚습니다. 다 갚기 전에는 또 꿀 수 없어요.</li><li>상대가 파산하면 아끼는 물건을 받거나(<b>전리품</b>) 벌칙을 시킵니다. 그러면 상대는 1,000만원을 새로 들고 옵니다. 10명의 물건을 모두 모아 보세요.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
+<h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 내 돈은 1인용과 2인용에서 함께 씁니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없어요. <b>싹싹 빌기</b>(5초 연타, 200만~600만원), <b>마지막 한 장</b>(100만~1,000만원), <b>꿔 쓰기</b>(1,000만원) 중 하나로 돈을 마련합니다. 이 <b>충전</b>은 셋을 합쳐 <b>하루 7번</b>까지이고, 밤 12시가 지나면 다시 7번이 됩니다.</li><li>닉네임은 처음 정할 때 무료이고, 바꿀 때마다 <b>700만원</b>이 듭니다.</li><li>꿔 쓰면 빚이 1,500만원이고, 이길 때마다 딴 돈의 30%로 갚습니다. 다 갚기 전에는 또 꿀 수 없어요.</li><li>상대가 파산하면 아끼는 물건을 받거나(<b>전리품</b>) 벌칙을 시킵니다. 그러면 상대는 1,000만원을 새로 들고 옵니다. 캐릭터 모두의 물건을 모두 모아 보세요.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
 
 function init(){
   const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);document.body.insertAdjacentHTML('afterbegin',bonusSprite());
@@ -455,7 +505,6 @@ function init(){
   $('#mTot').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='mFr')Net.openFriends()};
   $('#mExit').onclick=exitGame;
   $('#bye button').onclick=()=>{$('#bye').hidden=true;Hooks.emitSync('menuShown',{})};
-  $('#sheet').addEventListener('input',e=>{const k={nk1:'nick'}[e.target.id];if(k){Settings.set(k,clean(e.target.value));refreshWho()}});
   $('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^nk/.test(e.target.id))e.target.blur()});
   $('#mOpp').onclick=()=>openPicker('menu');oppBtn();
   /* 홈 화면 앱 설치 버튼: Chrome이 설치 가능하다고 알려 줄 때만 보임 */
@@ -511,7 +560,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askGukjin,dropAsk,curChar,setMe,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
+return {nickBox,nickTip,saveNick,note,noteOff,init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askGukjin,dropAsk,curChar,setMe,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

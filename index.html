@@ -242,6 +242,11 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #bye p{line-height:1.5}
 #bye button{margin-top:6px;border:0;border-radius:12px;background:#ffd54f;color:#3b2410;font-weight:900;font-size:18px;min-height:48px;padding:0 1.6em}
 /* 네트워크 대전 */
+#note{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-150%);z-index:200;max-width:min(92vw,560px);width:max-content;background:#1b3a2a;color:#fff;border:2px solid #ffd54f;border-radius:14px;padding:.6em 1em;font-weight:800;font-size:15px;line-height:1.4;text-align:center;word-break:keep-all;pointer-events:none;visibility:hidden;transition:transform .25s,visibility .25s}
+#note.on{transform:translate(-50%,0);visibility:visible}
+.nick .sbtn{font-size:14px;padding:0 .8em;min-height:44px}
+.ntip{font-size:14px;color:#6b5a3e;margin:.3em 0!important}
+.nkp{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.nkp p{margin:0}.nkp .nick{order:0;flex:none;flex-basis:auto}.nkp .sbtn{min-height:48px;padding:0 1.2em}
 .nmsg{background:#ffebee;color:#b71c1c;font-weight:800;border-radius:9px;padding:.4em .7em;margin:.3em 0!important}
 .npick{display:flex;align-items:center;gap:10px;margin-top:6px}
 .npick>b{flex:none;font-size:15px}
@@ -362,6 +367,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 @media (max-height:520px){.box h2{font-size:20px;margin-bottom:.2em}.btns{margin-top:8px}.btns button{font-size:16px}.seg button{min-height:44px}.so{padding:1px 0}.sg{gap:2px 18px}.box{font-size:14px}}
 </style>
 <div id="toast"></div>
+<div id="note" role="status"></div>
 <div id="netBar" role="status" hidden></div>
 <div id="bye" hidden><img alt=""><h2>오늘 판은 여기까지!</h2><p></p><button type="button">다시 치기</button></div>
 <div id="event" role="dialog" aria-modal="true" hidden></div>
