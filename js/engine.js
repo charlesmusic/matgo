@@ -74,6 +74,16 @@ function jokers(n=SAVE.joker){
   if(j>=3)a.push({id:50,m:0,t:'p',pi:3,s:'',bonus:true});
   return a;
 }
+/* 조커 그림(img/joker*.webp): 쌍피 넷 중 둘, 쓰리피 둘 중 하나. 판마다 새로 뽑아 패에 적어 두므로(c.art) 그 판 동안은 안 바뀐다.
+   seed 를 주면 언제나 같은 그림이 나온다 → 2인용의 두 화면이 같다 (net.js) */
+const JOKER_ART={2:['joker2-tiger','joker2-pouch','joker2-bird','joker2-man'],3:['joker3-tiger','joker3-dragon']};
+function dressJokers(cards,seed){
+  let h=2166136261;const rnd=seed===undefined?Math.random:()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return (h>>>0)/4294967296};
+  if(seed!==undefined)for(const x of String(seed))h=Math.imul(h^x.charCodeAt(0),16777619);
+  const left={2:JOKER_ART[2].slice(),3:JOKER_ART[3].slice()};
+  cards.filter(c=>c.bonus).sort((a,b)=>a.id-b.id).forEach(c=>{const L=left[c.pi];c.art=L.splice(rnd()*L.length|0,1)[0]});
+  return cards;
+}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 const byM=(a,b)=>(a.t==='dummy'?99:a.m)-(b.t==='dummy'?99:b.m)||a.id-b.id; // 조커는 m=0 → 맨 앞
 const real=c=>c.t!=='dummy'&&!c.bonus;
@@ -130,6 +140,7 @@ function deal(o={}){
   const starter=o.starter|0;
   const rules={joker:o.joker!==undefined?o.joker:SAVE.joker,jokerSteal:o.jokerSteal!==undefined?!!o.jokerSteal:!!SAVE.jokerSteal};
   const deck=o.deck?o.deck.slice():shuffle(newDeck().concat(jokers(rules.joker)));
+  dressJokers(deck,o.artSeed);
   const total=deck.length;
   const hands=[deck.splice(0,10).sort(byM),deck.splice(0,10).sort(byM)];
   const floor=deck.splice(0,8);
@@ -306,7 +317,7 @@ function checkCards(S){
   if(all.length!==S.total||ids.size!==S.total)throw new Error('card count '+all.length+' / '+ids.size+' / '+S.total);
 }
 
-return {MONTH,SPEC,SETS,Settings,newDeck,jokers,shuffle,byM,fourOf,calc,piCount,maxPi,steal,
+return {MONTH,SPEC,SETS,Settings,newDeck,jokers,JOKER_ART,dressJokers,shuffle,byM,fourOf,calc,piCount,maxPi,steal,
   deal,beginTurn,playJoker,cardOptions,shake,bomb,place,choosePlace,flipOne,resolvePair,flipNeeds,takeFlip,finishTurn,
   isLastTurn,goStopScore,declareGo,gukjinHolder,gukjinChoice,settle,checkCards};
 })();

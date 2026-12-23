@@ -164,7 +164,7 @@ function begin(g){
   const gid=[code,g.n,String(g.deck).slice(0,40)].join(':');
   boxClose();UI.closePanel();
   const money=role==='h'?[won(g.hm),won(g.gm),gid]:[won(g.gm),won(g.hm),gid],was=Flee.live(),out=!!(was&&was.gid===gid&&was.out);
-  Game.startNet({out,live:{m:2,code,role,n:g.n,gid,opp:money[1],who:names()[1],out},deck:d,starter:role==='h'?+g.st:1-g.st,nag:g.nag|0,stake:+room.set.stake||Money.STAKES[0][0],
+  Game.startNet({artSeed:gid,out,live:{m:2,code,role,n:g.n,gid,opp:money[1],who:names()[1],out},deck:d,starter:role==='h'?+g.st:1-g.st,nag:g.nag|0,stake:+room.set.stake||Money.STAKES[0][0],
     joker:room.set.joker|0,jokerSteal:!!room.set.steal,money});
   bar();
 }

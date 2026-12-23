@@ -28,13 +28,13 @@ const nameOf=(mode,p)=>mode===1?(p===0?nick('nick')||'나':curChar().n):(p===0?n
 /* game.js 의 ['나','컴퓨터'] / ['1P','2P'] → 닉네임·고른 상대 이름 */
 const fixN=N=>N&&N[1]==='컴퓨터'?[nameOf(1,0),nameOf(1,1)]:N;
 
-function bonusSprite(){
-  const card=(id,n,lab)=>`<symbol id="${id}" viewBox="0 0 153 238" preserveAspectRatio="none"><rect width="153" height="238" fill="#e8261c"/><rect x="8" y="8" width="137" height="222" rx="9" fill="#fff" stroke="#111" stroke-width="1.5"/><circle cx="76.5" cy="96" r="44" fill="#e8261c"/><circle cx="76.5" cy="96" r="36" fill="none" stroke="#fff" stroke-width="3"/><text x="76.5" y="118" font-size="62" text-anchor="middle" fill="#fff" font-weight="900" font-family="'Noto Serif KR','Batang',serif">${n}</text><text x="76.5" y="170" font-size="20" text-anchor="middle" fill="#111" font-weight="900" font-family="'Noto Serif KR','Batang',serif">${lab}</text><text x="76.5" y="206" font-size="19" text-anchor="middle" fill="#e8261c" font-weight="900" font-family="sans-serif" letter-spacing="2">JOKER</text></symbol>`;
-  return `<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>${card('hwb2','2','보너스 쌍피')}${card('hwb3','3','보너스 쓰리피')}</defs></svg>`;
-}
+/* 조커 그림. 미리 받아 두어야 처음 나올 때 깜빡이지 않는다 */
+const jokerSrc=c=>`img/${c.art||Engine.JOKER_ART[c.pi][c.id===49?1:0]}.webp`;   // 그림이 안 적힌 패 = 예전 버전에서 치던 판
+const jokerPics=[];
+function loadJokers(){for(const a of Object.values(Engine.JOKER_ART).flat()){const i=new Image();i.src=`img/${a}.webp`;jokerPics.push(i)}}
 function cardHTML(c,cls=''){
   if(c.t==='dummy')return `<div class="card dummy ${cls}" data-id="${c.id}">뒤집기<br>한 장</div>`;
-  if(c.bonus)return `<div class="card f ${cls}" data-id="${c.id}" title="보너스 ${c.pi===3?'쓰리피':'쌍피'}"><svg class="art"><use href="#hwb${c.pi}" width="100%" height="100%"/></svg></div>`;
+  if(c.bonus)return `<div class="card f ${cls}" data-id="${c.id}" title="보너스 ${c.pi===3?'쓰리피':'쌍피'}"><img class="art" src="${jokerSrc(c)}" alt="보너스 ${c.pi===3?'쓰리피':'쌍피'}" decoding="sync" draggable="false"></div>`;
   const tip=MONTH[c.m].n+' '+(c.t==='g'?(c.s==='bi'?'비광':'광'):c.t==='y'?(c.s==='godori'?'고도리':c.s==='gukjin'?'국진':'열끗'):c.t==='t'?({hong:'홍단',cheong:'청단',cho:'초단',bi:'띠'}[c.s]):(c.pi===2?'쌍피':'피'));
   return `<div class="card f ${cls}" data-id="${c.id}" title="${tip}"><svg class="art" aria-label="${tip}"><use href="#hw${c.id}" width="100%" height="100%"/></svg></div>`;
 }
@@ -502,7 +502,7 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 <h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 내 돈은 1인용과 2인용에서 함께 씁니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없어요. <b>싹싹 빌기</b>(5초 연타, 200만~600만원), <b>마지막 한 장</b>(100만~1,000만원), <b>꿔 쓰기</b>(1,000만원) 중 하나로 돈을 마련합니다. 이 <b>충전</b>은 셋을 합쳐 <b>하루 7번</b>까지이고, 밤 12시가 지나면 다시 7번이 됩니다.</li><li>닉네임은 처음 정할 때 무료이고, 바꿀 때마다 <b>700만원</b>이 듭니다.</li><li>꿔 쓰면 빚이 1,500만원이고, 이길 때마다 딴 돈의 30%로 갚습니다. 다 갚기 전에는 또 꿀 수 없어요.</li><li>상대가 파산하면 아끼는 물건을 받거나(<b>전리품</b>) 벌칙을 시킵니다. 그러면 상대는 1,000만원을 새로 들고 옵니다. 캐릭터 모두의 물건을 모두 모아 보세요.</li><li><b>나가기</b>: 패가 깔린 뒤에 나가면 컴퓨터가 그 판을 끝까지 치고 로비로 갑니다. 앱을 끄거나 새로고침해서 빠져나가면, 다시 열었을 때 돌아가서 마저 치거나 벌금 600만원을 내야 합니다. 벌금 중 500만원은 상대가 받습니다. 1인용과 2인용 모두 같아요.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
 
 function init(){
-  const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);document.body.insertAdjacentHTML('afterbegin',bonusSprite());
+  const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);loadJokers();
   fetch('hwatu.svg').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{spr.innerHTML=t}).catch(()=>{spr.innerHTML=HW.sprite(Engine.newDeck())});
   $('#fan').innerHTML=[1,3,8,11,12].map((m,i)=>cardHTML(Engine.newDeck().find(c=>c.m===m&&c.t==='g'),'').replace('class="card f ','style="transform:rotate('+(i-2)*12+'deg)" class="card f ')).join('');
   if(Settings.get('stake')!==Money.stake())Settings.set('stake',Money.stake());
