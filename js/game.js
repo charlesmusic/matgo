@@ -143,14 +143,12 @@ async function play(p,c){
     if(c.t!=='dummy'&&!await E('cardsPlacedOnFloor',{player:p,cards:[c],month:c.m,source:'hand'}))return;
     if(r.needPick){const s=await pick(p,r.needPick,c);if(!alive())return;Engine.choosePlace(T,s)}
   }
-  /* 더미 뒤집기 (조커면 가져가고 한 장 더) */
+  /* 더미 뒤집기 (조커면 바닥에 두고 한 장 더). 조커는 싸지 않은 게 정해져야 가져간다 */
   for(;;){
     const n=T.specials.length,f=Engine.flipOne(S,T);
     if(!f)break;
     if(!await E('flip',{player:p,card:f.card,joker:f.joker,pileLeft:S.pile.length}))return;
     if(f.joker){
-      if(!await E('capture',{player:p,cards:[f.card],source:'joker'}))return;
-      if(f.stolen.length&&!await E('steal',{cards:f.stolen,from:1-p,to:p,reason:'joker'}))return;
       if(!await emitNew(n))return;
       continue;
     }
@@ -160,6 +158,9 @@ async function play(p,c){
   let n=T.specials.length;
   Engine.resolvePair(S,T);
   if(!await emitNew(n))return;
+  const J=Engine.takeJokers(S,T);
+  if(J.cards.length&&!await E('capture',{player:p,cards:J.cards,source:'joker'}))return;
+  if(J.stolen.length&&!await E('steal',{cards:J.stolen,from:1-p,to:p,reason:'joker'}))return;
   const G=Engine.flipNeeds(S,T);let pk=null;
   if(G){pk=await pick(p,G,T.f);if(!alive())return}
   n=T.specials.length;

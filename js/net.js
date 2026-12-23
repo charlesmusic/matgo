@@ -18,7 +18,7 @@ var Net=(()=>{
 const CFG={apiKey:'AIzaSyCJrce9K5svXlkBm5VbMK8AoK0KapVpZRE',authDomain:'matgo-16f57.firebaseapp.com',
   databaseURL:'https://matgo-16f57-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'matgo-16f57',appId:'1:265071581917:web:ce1d75bee8857fb9c41934'};
 const SITE='https://charlesmusic.github.io/matgo/',STALE=3*3600e3,KEY='matgoNet';
-const VER=3;   // 두 기기의 진행 방식이 달라지는 수정을 하면 올린다. 다르면 함께 칠 수 없다
+const VER=4;   // 두 기기의 진행 방식이 달라지는 수정을 하면 올린다. 다르면 함께 칠 수 없다
 const $=s=>document.querySelector(s);
 const clean=s=>String(s||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,8);
 const other=r=>r==='h'?'g':'h';

@@ -26,7 +26,8 @@
  * special         {player, kind, month?, count?, noSteal?, stolen?, from?:'hand'|'pile'|'deal'}
  *                   kind: '쪽' '뻑' '따닥' '싹쓸이' '뻑먹기' '자뻑' '싹쓸어오기' '폭탄' '흔들기'
  *                         '보너스' '쓰리뻑' '총통'
- *                   뻑: count = how many 뻑 this player made this game.
+ *                   뻑: count = how many 뻑 this player made this game, jokers = jokers stuck in the stack with it.
+ *                   A joker flipped from the pile waits on the floor; its capture/steal come after the next card.
  *                   뻑먹기/자뻑: noSteal=true when taken on the player's last turn (no 피 stolen).
  *                   총통: month, from:'hand'|'floor'|'draw'.
  * turnEnd         {player, specials:[kind..], stolen:n, captured:[c..]}   end of a normal turn

@@ -51,7 +51,7 @@ function chooseNormal(S,p){
       const F=S.floor.filter(x=>x.m===c.m),same=hand.filter(x=>x.m===c.m).length;
       if(same===3&&F.length===1)s=20;
       else if(F.length===0){s=-val(S,c,1-p)*.6;if(same>1)s+=1.5;const seen=S.cap[0].concat(S.cap[1]).filter(x=>x.m===c.m).length;if(seen>=2)s+=1.5}
-      else if(F.length===3)s=val(S,c,p)+F.reduce((a,x)=>a+val(S,x,p),0)+4;
+      else if(F.length===3)s=val(S,c,p)+F.concat((S.stuck||{})[c.m]||[]).reduce((a,x)=>a+val(S,x,p),0)+4;
       else s=val(S,c,p)+Math.max(...F.map(x=>val(S,x,p)))+1;
     }
     s+=Math.random()*.4;
@@ -88,7 +88,7 @@ const ALL=E.newDeck().concat(E.jokers(3));          // id → 카드 원형 (규
 /* 아직 안 보인 패 = 전체 − 내 손패 − 바닥 − 양쪽 먹은 패  (= 상대 손패 + 더미) */
 function unseen(S,p){
   const seen=new Uint8Array(64);
-  for(const a of [S.hands[p],S.floor,S.cap[0],S.cap[1]])for(const c of a)if(c.t!=='dummy'&&c.id>=0&&c.id<64)seen[c.id]=1;
+  for(const a of [S.hands[p],S.floor,S.cap[0],S.cap[1],S.held||[],...Object.values(S.stuck||{})])for(const c of a)if(c.t!=='dummy'&&c.id>=0&&c.id<64)seen[c.id]=1;
   const u=[];for(let i=0;i<S.total&&i<ALL.length;i++)if(!seen[i])u.push(ALL[i]);
   return u;
 }
@@ -96,6 +96,7 @@ function cloneS(S){
   return {hands:[S.hands[0].slice(),S.hands[1].slice()],floor:S.floor.slice(),pile:[],cap:[S.cap[0].slice(),S.cap[1].slice()],
     total:S.total,rules:S.rules,starter:S.starter,go:S.go.slice(),goScore:S.goScore.slice(),mult:S.mult.slice(),
     shook:[S.shook[0].slice(),S.shook[1].slice()],turn:S.turn,ppeok:new Map(S.ppeok),ppeokN:S.ppeokN.slice(),debt:S.debt.slice(),
+    held:(S.held||[]).slice(),stuck:{...S.stuck},
     flipped:null,last:null,over:false,dId:S.dId,lastView:-1,floorJokers:[],chong:null};
 }
 /* 한 턴을 끝까지 진행 (game.js play() 와 같은 순서). 끝났으면 {w,kind,month}, 아니면 null */
@@ -110,7 +111,7 @@ function simTurn(X,p,c){
   else if(o.shake)E.shake(X,T,c.m,true);
   if(!bombed){const r=E.place(X,T,c);if(r.needPick)E.choosePlace(T,pickHard(X,p,r.needPick))}
   for(;;){const f=E.flipOne(X,T);if(!f||!f.joker)break}
-  E.resolvePair(X,T);
+  E.resolvePair(X,T);E.takeJokers(X,T);
   const G=E.flipNeeds(X,T);
   E.takeFlip(X,T,G?pickHard(X,p,G):null);
   const R=E.finishTurn(X,T);
@@ -173,7 +174,7 @@ function handProbs(S,p,U){
 // 턴이 끝난 뒤 아직 안 보인 패로 달별 (상대 손에 있을 확률 ph, 다음 뒤집기에 나올 확률 pf)
 function unkFrom(U,pc,X,p){
   const vis=new Uint8Array(64);
-  for(const a of [X.floor,X.cap[0],X.cap[1],X.hands[p]])for(const c of a)if(c.id>=0&&c.id<64)vis[c.id]=1;
+  for(const a of [X.floor,X.cap[0],X.cap[1],X.hands[p],...Object.values(X.stuck)])for(const c of a)if(c.id>=0&&c.id<64)vis[c.id]=1;
   const q=new Float64Array(13).fill(1),pf=new Float64Array(13);let tp=0;
   for(const c of U){if(vis[c.id])continue;q[c.m]*=1-pc[c.id];const w=1-pc[c.id];pf[c.m]+=w;tp+=w}
   const ph=new Float64Array(13);for(let i=0;i<13;i++){ph[i]=1-q[i];pf[i]=tp?pf[i]/tp:0}
@@ -189,9 +190,10 @@ function evalParts(X,p,unk){
   for(let m=1;m<=12;m++){
     const F=fl[m];if(!F.length)continue;
     const ph=unk.ph[m],pf=unk.pf[m];
-    const gainO=marg(B,A,bestOf(B,A,F))+(F.length===3?CFG.stealV:0);
+    const J=(X.stuck[m]||[]).map(c=>c.id),sv=F.length===3?CFG.stealV*(1+(X.rules.jokerSteal?J.length:0)):0;   // 함께 싸인 조커
+    const gainO=marg(B,A,bestOf(B,A,F).concat(J))+sv;
     T.push([gainO,ph]);flipT+=pf*gainO;
-    if(mine[m])M.push([marg(A,B,bestOf(A,B,F))+(F.length===3?CFG.stealV:0),Math.min(1,ph+pf)]);
+    if(mine[m])M.push([marg(A,B,bestOf(A,B,F).concat(J))+sv,Math.min(1,ph+pf)]);
   }
   // 상대(그리고 나)는 한 번에 하나만 먹는다 → 기대 최대값
   T.sort((x,y)=>y[0]-x[0]);let thr=0,rest=1;for(const [g,q] of T){thr+=g*q*rest;rest*=1-q}

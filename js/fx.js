@@ -148,7 +148,7 @@ function settle(max=1800){
 
 function cardMap(S){
   const m=new Map();
-  for(const a of [S.hands[0],S.hands[1],S.floor,S.cap[0],S.cap[1]])for(const c of a)m.set(c.id,c);
+  for(const a of [S.hands[0],S.hands[1],S.floor,S.cap[0],S.cap[1],S.held||[],...Object.values(S.stuck||{})])for(const c of a)m.set(c.id,c);
   return m;
 }
 function remember(S,v){
@@ -335,7 +335,7 @@ function special(d){
       const sub=(d.from==='hand'?'한 번 더':'한 장 더 뒤집기')+(d.stolen?` · 피 +${d.stolen}`:'');
       return stamp('보너스!',{p,ms:P(d.from==='hand'?1000:850),sub,n:10});
     }
-    case '뻑':return stamp(d.count>1?d.count+'뻑!':'뻑!',{p,cls:'red',shake:5,color:'#ff7043'});
+    case '뻑':return stamp(d.count>1?d.count+'뻑!':'뻑!',{p,sub:d.jokers?'조커도 같이 쌌어요':'',cls:'red',shake:5,color:'#ff7043'});
     case '뻑먹기':case '자뻑':return stamp(LABEL[k],{p,sub:d.noSteal?'마지막 턴 · 피 없음':''});
     default:return stamp(LABEL[k]||k,{p});
   }

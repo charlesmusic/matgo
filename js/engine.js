@@ -1,5 +1,6 @@
 /* engine.js — 맞고 규칙 엔진 (DOM 없음)
  * 한게임 신맞고 기준. 상태 S 는 평범한 객체이고, 한 턴은 아래 순서의 동기 함수 호출로 진행된다.
+ * 뒤집다 나온 조커는 다음 패가 정해질 때까지 S.held, 뻑에 함께 싸이면 S.stuck[월] 에 있다 (둘 다 S.floor 와 별개)
  * (game.js 가 사이사이에 선택 대화상자/애니메이션/이벤트를 끼워 넣는다)
  *
  *   S = Engine.deal({starter, deck?})          // S.chong 이 있으면 바로 총통 승리
@@ -10,6 +11,7 @@
  *          Engine.choosePlace(T, pick)
  *          while((f = Engine.flipOne(S,T)) && f.joker) {...}
  *          Engine.resolvePair(S,T)
+ *          J = Engine.takeJokers(S,T)          // {cards, stolen}: 뻑이면 조커도 함께 싸여 cards 가 빈다
  *          G = Engine.flipNeeds(S,T) → [a,b] | null ; Engine.takeFlip(S,T,pick)
  *          R = Engine.finishTurn(S,T)          // {take, stolen, specials, threePpeok}
  *   Engine.goStopScore(S,p) → 점수(고/스톱 가능) | 0 ; Engine.declareGo(S,p)
@@ -150,7 +152,7 @@ function deal(o={}){
   const S={hands,floor,pile:deck,cap:[[],[]],total,rules,starter,
     go:[0,0],goScore:[0,0],mult:[1,1],shook:[[],[]],turn:starter,
     ppeok:new Map(),ppeokN:[0,0],debt:[0,0],
-    flipped:null,last:null,over:false,dId:900,lastView:-1,floorJokers:fb,chong:null};
+    held:[],stuck:{},flipped:null,last:null,over:false,dId:900,lastView:-1,floorJokers:fb,chong:null};
   if(fb.length){S.cap[starter].push(...fb);if(rules.jokerSteal)S.debt[starter]+=fb.length}
   // 총통: 선 손패 → 바닥(선 승) → 후 손패
   let m;
@@ -162,7 +164,7 @@ function deal(o={}){
 
 /* ---------- 한 턴 ---------- */
 const sp=(T,kind,x={})=>{const s={player:T.p,kind,...x};T.specials.push(s);return s};
-function beginTurn(S,p){S.flipped=null;S.last=null;return {p,take:[],stealN:0,specials:[],pair:null,f:null,c:null}}
+function beginTurn(S,p){S.held=S.held||[];S.stuck=S.stuck||{};S.flipped=null;S.last=null;return {p,take:[],stealN:0,specials:[],pair:null,f:null,c:null}}
 const isLastTurn=(S,p)=>S.hands[p].length===0||S.pile.length===0;
 
 function playJoker(S,T,c){
@@ -210,15 +212,14 @@ function place(S,T,c){
   return {};
 }
 function choosePlace(T,s){T.pair.cards=[T.c,s]}
-/* 더미 한 장 뒤집기. 조커면 바로 가져가고(+피 뺏기) {joker:true}, 더미가 비면 null */
+/* 더미 한 장 뒤집기. 조커면 일단 바닥에 두고(S.held) {joker:true}, 더미가 비면 null */
 function flipOne(S,T){
   if(!S.pile.length)return null;
-  const f=S.pile.shift(),p=T.p;
+  const f=S.pile.shift();
   if(f.bonus){
-    S.cap[p].push(f);
-    const stolen=S.rules.jokerSteal?stealWithDebt(S,p,1):[];
-    sp(T,'보너스',{from:'pile',stolen:stolen.length});
-    return {card:f,joker:true,stolen};
+    S.held.push(f);
+    sp(T,'보너스',{from:'pile'});
+    return {card:f,joker:true};
   }
   S.floor.push(f);S.flipped=f;T.f=f;
   return {card:f,joker:false};
@@ -236,7 +237,7 @@ function resolvePair(S,T){
   if(!pair)return;
   if(f&&f.m===pair.m){
     if(pair.n===0){T.take.push(T.c,f);T.stealN++;sp(T,'쪽',{month:pair.m})}
-    else if(pair.n===1){S.ppeok.set(pair.m,p);S.ppeokN[p]++;sp(T,'뻑',{month:pair.m,count:S.ppeokN[p]})}
+    else if(pair.n===1){S.ppeok.set(pair.m,p);S.ppeokN[p]++;sp(T,'뻑',{month:pair.m,count:S.ppeokN[p],jokers:S.held.length});if(S.held.length){S.stuck[pair.m]=S.held;S.held=[]}}
     else if(pair.n===2){T.take.push(T.c,...pair.F,f);T.stealN++;sp(T,'따닥',{month:pair.m})}
     else T.take.push(...pair.cards,f); // (바닥 3장+낸 패+뒤집은 패: 일어날 수 없음)
     T.f=null;
@@ -244,6 +245,11 @@ function resolvePair(S,T){
     T.take.push(...pair.cards);
     if(pair.n===3)takePile3(S,T,pair.m);
   }
+}
+/* 이번에 뒤집다 나온 조커 가져가기 (+피 뺏기). 쌌으면 이미 뻑 더미로 갔다 */
+function takeJokers(S,T){
+  const cards=S.held;S.held=[];S.cap[T.p].push(...cards);
+  return {cards,stolen:cards.length&&S.rules.jokerSteal?stealWithDebt(S,T.p,cards.length):[]};
 }
 const flipGroup=(S,T)=>T.f?S.floor.filter(x=>x.m===T.f.m&&x!==T.f&&!T.take.includes(x)):[];
 function flipNeeds(S,T){const G=flipGroup(S,T);return G.length===2?G:null}
@@ -258,6 +264,10 @@ function finishTurn(S,T){
   const p=T.p,take=T.take;
   take.forEach(x=>{if(!S.floor.some(y=>y.m===x.m&&!take.includes(y)))S.ppeok.delete(x.m)});
   S.floor=S.floor.filter(x=>!take.includes(x));
+  // 뻑 더미에 함께 싸인 조커도 따라온다. 조커 피는 이때 뺏는다
+  for(const m of new Set(take.map(x=>x.m)))if(S.stuck[m]&&!S.floor.some(x=>x.m===m)){
+    const J=S.stuck[m];delete S.stuck[m];take.push(...J);if(S.rules.jokerSteal)T.stealN+=J.length;
+  }
   S.cap[p].push(...take);
   if(take.length&&!S.floor.length&&S.pile.length){T.stealN++;sp(T,'싹쓸이')}
   const stolen=T.stealN||S.debt[p]?stealWithDebt(S,p,T.stealN):[];
@@ -312,13 +322,13 @@ function settle(S,w,o={}){
 }
 
 function checkCards(S){
-  const all=S.hands[0].concat(S.hands[1],S.floor,S.pile,S.cap[0],S.cap[1]).filter(c=>c.t!=='dummy');
+  const all=S.hands[0].concat(S.hands[1],S.floor,S.pile,S.cap[0],S.cap[1],S.held,...Object.values(S.stuck)).filter(c=>c.t!=='dummy');
   const ids=new Set(all.map(c=>c.id));
   if(all.length!==S.total||ids.size!==S.total)throw new Error('card count '+all.length+' / '+ids.size+' / '+S.total);
 }
 
 return {MONTH,SPEC,SETS,Settings,newDeck,jokers,JOKER_ART,dressJokers,shuffle,byM,fourOf,calc,piCount,maxPi,steal,
-  deal,beginTurn,playJoker,cardOptions,shake,bomb,place,choosePlace,flipOne,resolvePair,flipNeeds,takeFlip,finishTurn,
+  deal,beginTurn,playJoker,cardOptions,shake,bomb,place,choosePlace,flipOne,resolvePair,takeJokers,flipNeeds,takeFlip,finishTurn,
   isLastTurn,goStopScore,declareGo,gukjinHolder,gukjinChoice,settle,checkCards};
 })();
 var Settings=Engine.Settings;
