@@ -238,6 +238,8 @@ function countUp(el,to){
   const f=t=>{const k=Math.min(1,(t-t0)/D),v=Math.round(to*(1-Math.pow(1-k,3)));el.firstChild.nodeValue=sign+(el.dataset.won?Money.fmt(v*1e4):v);if(k<1)requestAnimationFrame(f)};
   requestAnimationFrame(f);
 }
+/* 이번 판에서 받은 상패 */
+function newsHTML(){const f=TEST?[]:Hall.news();return f.length?` <div class="nb">🏅 새 상패 ${f.length>1?f.length+'개':`‘${f[0]}’`}</div>`:''}
 function showResult(res,N,pay,mode){
   N=fixN(N);
   const {w}=res,lose=w===1,who=N[1],ch=curChar();
@@ -250,7 +252,7 @@ function showResult(res,N,pay,mode){
     `<tr class="eq"><td>${res.mul.length?`${res.base} ${mulX} =`:'최종'}</td><td>${res.fin}점</td></tr></table>`;
   const L=ch[lose?(pay.bust?'youbroke':'win'):(pay.bust?'broke':'lose')];
   const face=`<div class="rsC"><p>${L[0]}</p><img src="${ch.img}" alt="${ch.n}"></div>`;
-  const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.bust?'<div class="ai">올인</div>':pay.capped?`<div class="ai lim">판 한도 ${Money.fmt(pay.pay)}</div>`:''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}</div>`+
+  const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.bust?'<div class="ai">올인</div>':pay.capped?`<div class="ai lim">판 한도 ${Money.fmt(pay.pay)}</div>`:''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}${newsHTML()}</div>`+
     `<div class="rsR">${tbl}<div class="tot">남은 돈 · ${N[0]} <b>${Money.fmt(Money.get(mode,0))}</b><br>${N[1]} <b>${Money.fmt(Money.get(mode,1))}</b>${mode===2?`<br>${N[1]}님과 내 전적 <b>${Net.versus()}</b>`:''}${pay.repay?`<br>빚 갚음 <b>-${Money.fmt(pay.repay)}</b> · ${Money.debt()?'남은 빚 '+Money.fmt(Money.debt()):'다 갚았어요! 🎉'}`:''}</div></div></div>`;
   const next=!pay.bust||(mode===2&&!lose)?'다음 판':!lose?`${ch.n} 어쩌나…`:'이제 어쩌지…';
   const pr=ask(html,[{t:next,v:1,cls:pay.bust&&lose?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
@@ -279,7 +281,7 @@ function recordGame(res){
 function recordNagari(){loadStats()[ctx().mode].n++;ST[ctx().mode].nag++;saveStats()}
 function resetRecords(){
   ST={'1':blank(),'2':blank()};saveStats();
-  const D=Settings.data;D.t1=[0,0];D.t2=[0,0];D.friends=[];return Money.reset();
+  const D=Settings.data;D.t1=[0,0];D.t2=[0,0];D.friends=[];const k=Money.reset();D.hall=null;Hall.badge();return k;
 }
 
 /* ---------- 설정 ---------- */
@@ -309,7 +311,7 @@ function settingsHTML(){
   const rows=OPTS.filter(o=>o[0]!=='view'||canTurn()).map(([k,l,sub,vals])=>`<div class="so"><div class="lb">${l}${sub?`<small>${sub}</small>`:''}</div>${segHTML(k,l,vals)}</div>`).join('');
   const ch=curChar(),oppRow=`<div class="so"><div class="lb">상대 고르기<small>1인용 컴퓨터 캐릭터</small></div><button type="button" class="pickb" data-pick="settings"><img src="${ch.img}" alt="">${ch.n}</button></div>`;
   const mc=meChar(),meRow=`<div class="so"><div class="lb">내 모습<small>캐릭터·닉네임</small></div><button type="button" class="pickb" data-pickme><img src="${mc.img}" alt="">${nick('nick')||mc.n}</button></div>`;
-  return `<div class="shd"><h2>설정</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="sg">${meRow}${oppRow}${rows}<div class="so"><div class="lb">기록 초기화<small>돈·기록·친구 전적</small></div><div class="rst" id="rstBox"><button type="button" id="rstGo">초기화</button></div></div></div>
+  return `<div class="shd"><h2>설정</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="sg">${meRow}${oppRow}${rows}<div class="so"><div class="lb">기록 초기화<small>돈·기록·친구 전적·기록실</small></div><div class="rst" id="rstBox"><button type="button" id="rstGo">초기화</button></div></div></div>
 <p class="snote">바뀐 설정은 바로 저장됩니다. 판돈·조커·피 뺏기는 ${inGame?'<b>다음 판부터</b>':'새 판부터'} 적용돼요.</p>`;
 }
 function openSettings(){

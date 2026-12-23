@@ -1,7 +1,7 @@
 /* version.js — 게임 버전. 새로 올릴 때마다 sw.js 의 CACHE 번호와 함께 올린다.
  * 메인 화면에 있을 때 서버의 이 파일을 다시 읽어, 번호가 더 크면 '새 버전' 버튼(#mUpd)을 보여 준다.
  */
-var APPV=24;
+var APPV=25;
 var Update=(()=>{
 const FILE='js/version.js',GAP=60000;let last=0,found=false;
 const btn=()=>document.querySelector('#mUpd');

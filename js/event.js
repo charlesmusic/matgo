@@ -42,7 +42,7 @@ async function oppBust(){
     if(!v)return close(0);
     if(v==='other'){if(await UI.pickOpp()&&char().id!==ch.id)return close('switch');continue}
     if(v==='item'){
-      Money.addTrophy(ch.id);const n=Object.keys(Money.trophies()).length;
+      Money.addTrophy(ch.id);Hall.trophy(ch.id);const n=Object.keys(Money.trophies()).length;
       const q=draw({tone:'win',ch,mood:'sad',line:ch.give,title:'전리품 획득!',
         body:`<div class="evItem">${ch.item[0]}</div><p><b>${ch.item[1]}</b><br>전리품 ${n} / ${CHARS.length}${n===CHARS.length?' · 동네를 평정했어요! 👑':''}</p>`,
         btns:[{t:'다시 붙기',sub:`${ch.n}이(가) 1,000만원을 새로 마련해 왔어요`.replace(/이\(가\)/,josa(ch.n,'이','가')),v:1}]});

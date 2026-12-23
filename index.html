@@ -515,6 +515,59 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
   #meChar img{height:102%}
   #menu h1{font-size:110px}.mbtns button{font-size:30px}.mbtns button.sub,.mbtns button.install,#mStake{font-size:21px}.mR{width:600px}.rec{font-size:19px}
 }
+/* ---------- 기록실 ---------- */
+#mTot{display:flex;flex-direction:column;gap:inherit}
+#mHall{position:relative;min-height:44px;border-radius:14px;border:2px solid #ffd54f;background:linear-gradient(#6b3d16,#40220c);color:#ffe9a8;font:inherit;font-weight:900;font-size:17px;padding:0 1em;cursor:pointer}
+#mHall small{font-weight:600;font-size:13px;color:#f0dcb4;margin-left:.6em}
+#mHall i{position:absolute;right:-4px;top:-8px;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#d32f2f;color:#fff;font-style:normal;font-size:13px;padding:0 5px;box-sizing:border-box}
+#hall{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;color:#fff3d6;background:radial-gradient(120% 70% at 50% -10%,#7a4a22,#3a2110 60%,#22130a);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#hall[hidden]{display:none}
+.hTop{display:flex;align-items:center;gap:8px 14px;padding:8px 14px;background:#1c0f07;border-bottom:3px solid #b98a3c;flex-wrap:wrap}
+.hTop h2{margin:0;font-size:clamp(18px,5vmin,28px);font-weight:900;color:#ffd98a;flex:1;white-space:nowrap}
+.hTop button,.hSeg button,.hBtn{min-height:44px;border-radius:10px;border:1px solid #b98a3c88;background:#3a2110;color:#fff3d6;font:inherit;font-weight:800;font-size:16px;padding:0 1em;cursor:pointer}
+.hTabs{display:flex;gap:6px}
+.hTabs button[aria-selected="true"],.hSeg button[aria-pressed="true"]{background:#ffd98a;color:#3a2110;border-color:#ffd98a}
+.hTop [data-back]{background:#607d8b;border-color:#607d8b}
+.hBody{flex:1;min-height:0;overflow:auto;padding:8px clamp(10px,2.5vw,40px) calc(16px + env(safe-area-inset-bottom))}
+.hSum{margin:2px 0 8px;text-align:center;font-size:15px;color:#f0dcb4;word-break:keep-all}.hSum b{color:#ffd54f}
+.hShelf{--c:8;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));max-width:1280px;margin:0 auto;border:8px solid #54300f;border-bottom-width:0;border-radius:10px 10px 0 0;box-shadow:0 0 0 2px #b98a3c,0 14px 30px #0008;overflow:hidden;background:#2a170a}
+.hShelf.ac{--c:6}
+.hCell{position:relative;border:0;margin:0;padding:10px 4px 20px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;min-height:clamp(112px,33vh,190px);background:linear-gradient(#0000 calc(100% - 13px),#9a6a2f calc(100% - 13px),#c08a45 calc(100% - 9px),#6d4316 calc(100% - 8px),#54300f),linear-gradient(#2b180b,#3b2210)}
+.hCell.on{background:linear-gradient(#0000 calc(100% - 13px),#9a6a2f calc(100% - 13px),#c08a45 calc(100% - 9px),#6d4316 calc(100% - 8px),#54300f),radial-gradient(75% 85% at 50% 22%,#ffe7a8cc,#e0a34a55 45%,#0000 75%),linear-gradient(#4a2b12,#5b3717)}
+.hCell:focus-visible,#hall button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.hCell.pad{cursor:default}
+.hObj{font-size:clamp(38px,12.5vh,70px);line-height:1.12;filter:drop-shadow(0 5px 4px #0009)}
+.hCell:not(.on) .hObj{filter:brightness(0) invert(.62) sepia(.45);opacity:.5}
+.hBase{width:min(78%,96px);height:9px;border-radius:3px 3px 0 0;background:linear-gradient(#fdf3d8,#c9b48a)}
+.hCell:not(.on) .hBase{background:linear-gradient(#6b5a43,#4b3c2a)}
+.hTag{max-width:100%;box-sizing:border-box;font-size:12px;line-height:1.2;font-weight:800;color:#3a2110;background:linear-gradient(#ffe9a8,#c99a3f);border-radius:4px;padding:3px 6px;word-break:keep-all;text-align:center;min-height:21px}
+.hCell:not(.on) .hTag{background:#5a452c;color:#e2cfa8}
+.hN{position:absolute;right:8px;top:8px;background:#c62828;border-radius:10px;padding:1px 7px;font-size:14px;font-weight:900}
+.hPlq{width:min(94%,150px);flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:12px 12px 6px 6px;padding:6px 5px;box-sizing:border-box;background:linear-gradient(135deg,#8a4b1c,#5d2f0e);border:3px solid #e6b957;box-shadow:inset 0 0 0 2px #3a1c08,0 5px 7px #0008}
+.hPlq b{font-size:14px;line-height:1.2;word-break:keep-all;text-align:center;color:#3a2110;background:linear-gradient(#fff0bd,#d3a548);border-radius:4px;padding:3px 7px;max-width:100%;box-sizing:border-box}
+.hIc{font-size:clamp(28px,9vh,50px);line-height:1.1;filter:drop-shadow(0 3px 2px #0008)}
+.hCell:not(.on) .hPlq{background:#33241a;border-color:#6b5a43;box-shadow:none}
+.hCell:not(.on) .hIc{filter:grayscale(1) brightness(.75);opacity:.55}
+.hCell:not(.on) .hPlq b{background:#5a452c;color:#eddcb8}
+.hBar{width:84%;height:7px;border-radius:4px;background:#0007;overflow:hidden}.hBar i{display:block;height:100%;background:#ffd54f}
+.hNotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:16px 14px;max-width:1280px;margin:0 auto;padding:8px 2px}
+.hNotes article{position:relative;background:#fff6d8;color:#33220f;border-radius:3px;padding:14px 14px 10px;box-shadow:0 6px 10px #0007}
+.hNotes article:nth-child(3n+2){background:#ffe6e0}.hNotes article:nth-child(3n){background:#e6f3e0}
+.hNotes article::before{content:"";position:absolute;left:50%;top:-6px;width:15px;height:15px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a8a,#c62828 60%);box-shadow:0 3px 3px #0006}
+.hNotes header{display:flex;align-items:center;gap:10px}.hNotes img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 8%;background:#efe3c8;border:2px solid #c9a063;flex:none}
+.hNotes header b{display:block;font-size:17px;line-height:1.2}.hNotes small{font-size:13px;color:#6b4f2c}
+.hNotes p{margin:8px 0 0;font-size:16px;line-height:1.45;word-break:keep-all}
+.hNotes i{font-style:normal;font-weight:900;font-size:13px;background:#7a5a34;color:#fff;border-radius:4px;padding:2px 6px;margin-right:6px}.hNotes .vow i{background:#b3261e}
+.hNone{text-align:center;padding:4vh 0;font-size:17px;line-height:1.6}.hNone span{font-size:48px}.hNone p{margin:0}
+.hSeg{display:flex;justify-content:center;gap:6px;margin-bottom:10px}.hSeg button{min-width:5.5em}
+.hStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:1000px;margin:0 auto 8px}
+.hStats div{background:#1c0f0799;border:1px solid #b98a3c66;border-radius:10px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.hStats small{font-size:13px;color:#e8d3a6;word-break:keep-all;line-height:1.25}.hStats b{font-size:clamp(18px,5.4vmin,28px);color:#ffd98a;line-height:1.3;word-break:keep-all}
+.hBtn{display:block;margin:0 auto}
+.hDet{display:flex;align-items:center;gap:18px;text-align:left}.hDet p{margin:.35em 0;word-break:keep-all}.hBig{font-size:76px;line-height:1.1;flex:none}.hBig.off{filter:grayscale(1);opacity:.4}.hQ{color:#7a3b12;font-weight:700}
+@media (orientation:portrait){.hStats{grid-template-columns:repeat(2,minmax(0,1fr))}.hShelf{--c:5}.hShelf.ac{--c:4}.hCell{min-height:150px}}
+@media (orientation:portrait) and (max-width:480px){.hShelf{--c:3}.hShelf.ac{--c:3}.hCell{min-height:134px}.hTabs{width:100%;order:3}.hTabs button{flex:1;padding:0 .3em}.hTop{padding:8px 10px}}
+@media (orientation:landscape) and (max-height:420px){.hTop{padding:4px 12px;flex-wrap:nowrap}.hBody{padding-top:5px}.hSum{margin:0 0 5px;font-size:14px}.hCell{min-height:112px;padding-top:4px}.hStats div{padding:4px}.hSeg{margin-bottom:6px}}
 </style>
 <div id="menu">
   <div class="mL">
@@ -537,9 +590,11 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
     </div>
     <div class="mBot"><div id="mStake"></div><button id="mTurn" class="sub" hidden>세로로 보기</button></div>
   </div>
-  <div class="mR" id="mTot"></div>
+  <div class="mR"><button id="mHall" type="button">🏆 기록실</button><div id="mTot"></div></div>
   <div id="mBy">made by 비타민밴드 찰스!</div>
 </div>
+
+<section id="hall" hidden aria-label="기록실"><div class="hTop"><h2>기록실</h2><div class="hTabs" role="tablist"></div><button type="button" data-back>나가기</button></div><div class="hBody"></div></section>
 
 <script src="art.js"></script>
 <script src="js/hooks.js"></script>
@@ -553,6 +608,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 <script src="js/fx.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/net.js"></script>
+<script src="js/hall.js"></script>
 <script src="js/game.js"></script>
 <script>
 /* 홈 화면 앱(GitHub Pages)에서만 오프라인 캐시 사용 — Claude 아티팩트 안에서는 건너뜀 */
