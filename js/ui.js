@@ -255,11 +255,11 @@ function showResult(res,N,pay,mode){
   const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.bust?'<div class="ai">올인</div>':pay.capped?`<div class="ai lim">판 한도 ${Money.fmt(pay.pay)}</div>`:''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}${newsHTML()}</div>`+
     `<div class="rsR">${tbl}<div class="tot">남은 돈 · ${N[0]} <b>${Money.fmt(Money.get(mode,0))}</b><br>${N[1]} <b>${Money.fmt(Money.get(mode,1))}</b>${mode===2?`<br>${N[1]}님과 내 전적 <b>${Net.versus()}</b>`:''}${pay.repay?`<br>빚 갚음 <b>-${Money.fmt(pay.repay)}</b> · ${Money.debt()?'남은 빚 '+Money.fmt(Money.debt()):'다 갚았어요! 🎉'}`:''}</div></div></div>`;
   const next=!pay.bust||(mode===2&&!lose)?'다음 판':!lose?`${ch.n} 어쩌나…`:'이제 어쩌지…';
-  const pr=ask(html,[{t:next,v:1,cls:pay.bust&&lose?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
+  const pr=ask(html,!TEST&&Game.leaving()?[{t:'로비로',v:0}]:[{t:next,v:1,cls:pay.bust&&lose?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
   if(!TEST)setTimeout(()=>countUp($('#modal .big'),pay.pay/1e4),60);
   return pr;
 }
-const showNagari=nag=>ask(`<h2>나가리</h2><p>아무도 점수를 내지 못했어요.<br>다음 판은 점수가 <b>×${2**nag}</b> 입니다.</p>`,[{t:'다음 판',v:1},{t:'메뉴',v:0,cls:'gray'}]);
+const showNagari=nag=>ask(`<h2>나가리</h2><p>아무도 점수를 내지 못했어요.<br>다음 판은 점수가 <b>×${2**nag}</b> 입니다.</p>`,!TEST&&Game.leaving()?[{t:'로비로',v:0}]:[{t:'다음 판',v:1},{t:'메뉴',v:0,cls:'gray'}]);
 
 /* ---------- 전적 (판 수·승·최고 점수) ---------- */
 const SKEY='matgoStats';
@@ -318,16 +318,24 @@ function openSettings(){
   return panel(settingsHTML(),[],'wide');
 }
 /* 자동 치기 버튼(1인용에서만 보임) */
+/* 나가기: 판이 깔렸으면 자동으로 끝까지 치고 나간다 */
+function askLeave(){
+  if(!Game.playing())return Game.showMenu();
+  if(Game.leaving())return note('이 판이 끝나면 로비로 나가요.');
+  panel(`<h2>자동으로 치고 나갈까요?</h2><p>패가 깔린 판은 끝까지 쳐야 해요.<br>컴퓨터가 내 패로 이 판을 끝까지 치고 로비로 나가요. <b>고·스톱도 컴퓨터가 정하고, 되돌릴 수 없어요.</b></p><p>앱을 그냥 끄고 돌아오지 않으면 ${Flee.ruleText()}</p>`,[{t:'자동으로 치고 나가기',v:1,cls:'red'},{t:'계속 치기',v:0,cls:'gray'}]).then(v=>{if(v){Game.leaveGame();if(Game.leaving())note('컴퓨터가 이 판을 끝까지 치고 로비로 나가요.')}});
+}
+/* 단추 없는 기다림 창 */
+function wait(t){const m=$('#modal');m.className='';m.onclick=null;m.innerHTML=`<div class="box"><h2>${t}</h2></div>`}
 function autoLab(){
   const b=$('#bAuto');if(!b||!b.setAttribute)return;
   const {mode,isAuto}=ctx(),on=isAuto();
-  b.hidden=mode!==1;b.textContent=on?'자동 중':'자동';b.setAttribute('aria-pressed',on);
+  const out=Game.leaving();b.hidden=mode!==1&&!out;b.disabled=out;b.textContent=out?'나가는 중':on?'자동 중':'자동';b.setAttribute('aria-pressed',on);
 }
 /* 자동 치기 중에는 결과 화면에서도 몇 초 뒤 다음 판으로 넘어간다 */
 function autoNext(){
   const box=$('#modal .btns'),nx=box&&box.querySelector('button');if(!nx)return;
   const t0=nx.textContent;let n=5;
-  const off=document.createElement('button');off.type='button';off.className='gray';off.textContent='자동 끄기';box.append(off);
+  const off=document.createElement('button');off.type='button';off.className='gray';off.textContent='자동 끄기';if(!Game.leaving())box.append(off);
   const stop=()=>{clearInterval(tm);off.remove();if(nx.isConnected)nx.textContent=t0};
   off.onclick=e=>{e.stopPropagation();Game.setAuto(false);autoLab();stop()};
   nx.textContent=`${t0} (${n})`;
@@ -484,7 +492,7 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 <h3>특수</h3><ul><li><b>쪽</b>: 낸 패가 짝이 없었는데 뒤집은 패와 맞음 → 상대 피 1장</li><li><b>뻑</b>: 낸 패와 뒤집은 패가 같은 달 바닥 패에 겹침 → 3장이 바닥에 남고, 나중에 가져가는 사람이 피 1장 (<b>뻑 먹기</b>). 내가 싼 뻑을 내가 먹으면 <b>자뻑</b>(피 1장). 단, <b>마지막 턴</b>에 먹은 뻑은 피를 뺏지 않습니다.</li><li><b>쓰리뻑</b>: 한 판에 뻑을 3번 싸면 바로 10점으로 승리 (흔들기·폭탄·나가리 배수는 적용, 피박·광박은 없음)</li><li>첫뻑·첫따닥·연뻑 추가 점수는 없습니다.</li><li><b>따닥</b>: 바닥 2장 + 낸 패 + 뒤집은 패가 모두 같은 달 → 4장 + 피 1장</li><li><b>싹쓸이</b>: 바닥을 다 비움 → 피 1장</li><li><b>흔들기</b>: 같은 달 3장 보유 시 ×2 · <b>폭탄</b>: 3장 보유 + 바닥 1장 → 한꺼번에 가져오고 ×2 + 피 1장</li><li><b>총통</b>: 처음 받은 패에 같은 달 4장 → 바로 10점 승리. 조커를 내고 가져온 패로 4장이 되어도 총통입니다.</li><li><b>바닥 총통</b>: 처음 바닥에 같은 달 4장이 깔리면 선이 10점으로 승리합니다.</li></ul>
 <h3>조커(보너스패)</h3><ul><li>설정에서 없음 / 2장(쌍피 2) / 3장(쌍피 2 + 쓰리피 1)을 고릅니다. 바꾼 규칙은 다음 판부터 적용돼요.</li><li>손에 든 조커를 내면 바로 내 피로 가져오고, 더미에서 한 장을 손으로 가져와 <b>한 번 더</b> 칩니다.</li><li>더미를 뒤집다 나온 조커는 뒤집은 사람이 가져가고 한 장 더 뒤집습니다.</li><li>처음 바닥에 깔린 조커는 선이 가져갑니다.</li><li><b>조커 피 뺏기</b>(기본 켬): 조커를 가져갈 때마다 상대 피 1장을 뺏습니다. 처음 바닥 조커는 상대에게 피가 생기면 그때 뺏습니다. 설정에서 끄면 오리지널 규칙(뺏지 않음)입니다.${Settings.get('jokerSteal')?'':' <i>(지금: 꺼짐)</i>'}</li><li>피를 뺏길 때는 낱장 피부터 나가고, 없으면 쌍피·조커 순서로 나갑니다.</li></ul>
 <h3>배수</h3><ul><li>피박(피로 났는데 상대 피 1~7장, 0장은 면제) ×2, 광박(광으로 났는데 상대 광 0장) ×2, 멍따(열끗 7장 이상) ×2, 고박(상대가 고 했다가 짐) ×2</li><li>나가리(아무도 못 남)가 되면 다음 판 ×2</li></ul>
-<h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 내 돈은 1인용과 2인용에서 함께 씁니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없어요. <b>싹싹 빌기</b>(5초 연타, 200만~600만원), <b>마지막 한 장</b>(100만~1,000만원), <b>꿔 쓰기</b>(1,000만원) 중 하나로 돈을 마련합니다. 이 <b>충전</b>은 셋을 합쳐 <b>하루 7번</b>까지이고, 밤 12시가 지나면 다시 7번이 됩니다.</li><li>닉네임은 처음 정할 때 무료이고, 바꿀 때마다 <b>700만원</b>이 듭니다.</li><li>꿔 쓰면 빚이 1,500만원이고, 이길 때마다 딴 돈의 30%로 갚습니다. 다 갚기 전에는 또 꿀 수 없어요.</li><li>상대가 파산하면 아끼는 물건을 받거나(<b>전리품</b>) 벌칙을 시킵니다. 그러면 상대는 1,000만원을 새로 들고 옵니다. 캐릭터 모두의 물건을 모두 모아 보세요.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
+<h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 내 돈은 1인용과 2인용에서 함께 씁니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없어요. <b>싹싹 빌기</b>(5초 연타, 200만~600만원), <b>마지막 한 장</b>(100만~1,000만원), <b>꿔 쓰기</b>(1,000만원) 중 하나로 돈을 마련합니다. 이 <b>충전</b>은 셋을 합쳐 <b>하루 7번</b>까지이고, 밤 12시가 지나면 다시 7번이 됩니다.</li><li>닉네임은 처음 정할 때 무료이고, 바꿀 때마다 <b>700만원</b>이 듭니다.</li><li>꿔 쓰면 빚이 1,500만원이고, 이길 때마다 딴 돈의 30%로 갚습니다. 다 갚기 전에는 또 꿀 수 없어요.</li><li>상대가 파산하면 아끼는 물건을 받거나(<b>전리품</b>) 벌칙을 시킵니다. 그러면 상대는 1,000만원을 새로 들고 옵니다. 캐릭터 모두의 물건을 모두 모아 보세요.</li><li><b>나가기</b>: 패가 깔린 뒤에 나가면 컴퓨터가 그 판을 끝까지 치고 로비로 갑니다. 앱을 끄거나 새로고침해서 빠져나가면, 다시 열었을 때 돌아가서 마저 치거나 벌금 600만원을 내야 합니다. 벌금 중 500만원은 상대가 받습니다. 1인용과 2인용 모두 같아요.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
 
 function init(){
   const spr=document.createElement('div');spr.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.prepend(spr);document.body.insertAdjacentHTML('afterbegin',bonusSprite());
@@ -542,7 +550,7 @@ function init(){
       if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)return;
       fullscreen(true)}catch(e){}
   },{passive:true});
-  $('#bMenu').onclick=()=>panel('<h2>메뉴로 나갈까요?</h2><p>지금 판은 기록되지 않아요.</p>',[{t:'나가기',v:1,cls:'red'},{t:'계속하기',v:0,cls:'gray'}]).then(v=>{if(v)Game.showMenu()});
+  $('#bMenu').onclick=askLeave;
   $('#sheet').addEventListener('click',settingsClick);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panelDone){e.preventDefault();closePanel(0)}});
   Hooks.on('gameEnd',d=>{if(d.pay&&d.pay.again)return;try{recordGame(d.result)}catch(e){}});
@@ -562,7 +570,7 @@ function init(){
   hand.addEventListener('mouseleave',()=>document.querySelectorAll('#floor .fg.hl').forEach(f=>f.classList.remove('hl')));
 }
 
-return {nickBox,nickTip,saveNick,note,noteOff,init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askGukjin,dropAsk,curChar,setMe,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
+return {askLeave,wait,menuRecords,nickBox,nickTip,saveNick,note,noteOff,init,render,toast,ask,panel,closePanel,openSettings,askBomb,askShake,askPick,askGo,askGukjin,dropAsk,curChar,setMe,pickOpp,showResult,showNagari,autoNext,showMenu,hideMenu,nameOf,meChar,fullscreen,cardHTML,RULES,say,HOVER,
   stats:()=>loadStats(),resetRecords,
   get sel(){return sel},set sel(v){sel=v}};
 })();

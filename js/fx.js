@@ -20,7 +20,7 @@ if(TEST||typeof document==='undefined'||!document.createElement)return {sleep,LA
 const $=s=>document.querySelector(s);
 const RMQ=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
 const RM=()=>RMQ.matches;
-const SP=()=>!!Settings.get('speedMode');
+const SP=()=>!!Settings.get('speedMode')||(typeof Game!=='undefined'&&Game.leaving());   // 나가는 중에는 빠르게
 const K=()=>SP()?.5:1;
 const P=ms=>Math.round(ms*K());
 const deco=()=>!SP()&&!RM();

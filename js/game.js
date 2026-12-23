@@ -12,17 +12,24 @@ const names=()=>mode===1?['나','컴퓨터']:TEST?['1P','2P']:Net.names();
 const net=()=>mode===2&&!TEST;               // 2인용 = 네트워크 대전. 언제나 0=나, 1=상대 (net.js)
 const isAI=p=>TEST||(mode===1&&p===1);
 /* 자동 치기(1인용): 내 패를 컴퓨터가 대신 친다. 고·스톱만 나에게 묻는다 */
-const isAuto=()=>!TEST&&mode===1&&Settings.get('auto')===true;
+const isAuto=()=>!TEST&&(leaving||(mode===1&&Settings.get('auto')===true));
+/* 나가는 중: 컴퓨터가 내 패로 이 판을 끝까지(고·스톱까지) 치고 로비로 간다. 사람에게 묻는 중이었으면 그 자리에서 이어받는다 */
+let leaving=false,goOut=()=>{},outP=new Promise(()=>{});
+const FL=()=>!TEST&&typeof Flee!=='undefined';
+const you=(ask,ai)=>leaving?ai():TEST?ask():Promise.race([ask(),outP.then(()=>{UI.dropAsk();return ai()})]);
+const playing=()=>!!S&&!S.over;
 const bot=p=>isAI(p)||(p===0&&isAuto());
 const viewer=()=>TEST&&mode===2?S.turn:0;
 const level=p=>p===0&&isAuto()?'hard':Settings.get('aiLevel')||'normal';
 const ctx=()=>({S,mode,waiting,isAI,isAuto,viewer,names,nag,starter,stake:stake||Money.stake()});
 async function emit(name,data){UI.render();if(net()&&Net.fast())return;await Hooks.emit(name,data)}
 
+function fresh(out){leaving=!!out;outP=new Promise(r=>{goOut=r})}
 async function newGame(rec){
   const g=++GID,E=async(n,d)=>{await emit(n,d);return g===GID};
   S=Engine.deal(rec?{starter,...rec}:{starter,deck:nextDeck});nextDeck=null;
   UI.sel=null;waiting=false;stake=rec?rec.stake:Money.stake();   // 판돈은 판을 시작할 때 정해진다
+  fresh(rec&&rec.out);if(FL()){Flee.set(rec?rec.live:{m:1,o:+UI.curChar().id,s:Flee.pack(S),nag,starter,stake});Flee.guard()}
   if(!await E('deal',{starter,hands:S.hands,floor:S.floor,pile:S.pile.length,floorJokers:S.floorJokers}))return;
   if(S.floorJokers.length){
     if(!await E('capture',{player:starter,cards:S.floorJokers,source:'deal'}))return;
@@ -42,6 +49,7 @@ async function nextTurn(){
   const p=S.turn;
   if(!S.hands[p].length){S.turn=1-p;return nextTurn()}
   S.lastView=p;
+  if(mode===1&&FL())Flee.patch({s:Flee.pack(S),mv:null});
   await emit('turnStart',{player:p,ai:isAI(p)});if(g!==GID)return;
   if(net()){
     const id=await Net.decide(p,'c',()=>new Promise(r=>{click=r;waiting=true;UI.render()}),()=>AI.choose(S,p,'normal').id);
@@ -49,7 +57,7 @@ async function nextTurn(){
     waiting=false;UI.sel=null;
     return play(p,S.hands[p].find(x=>x.id===id));
   }
-  if(bot(p)){await sleep(Settings.get('speedMode')?350:700);if(g!==GID)return;if(bot(p))return play(p,AI.choose(S,p,level(p)))}
+  if(bot(p)){await sleep(leaving||Settings.get('speedMode')?350:700);if(g!==GID)return;if(bot(p))return play(p,AI.choose(S,p,level(p)))}
   waiting=true;UI.render();
 }
 function humanCard(id){
@@ -63,6 +71,23 @@ function setAuto(on){
   if(on&&waiting&&isAuto()&&S.turn===0){waiting=false;UI.sel=null;play(0,AI.choose(S,0,level(0)))}   // 내 차례에 켜면 바로 이어서 친다
   else UI.render();
 }
+/* 메뉴의 나가기: 판이 깔렸으면 자동으로 끝까지 치고 나간다 */
+function leaveGame(){
+  if(!playing())return showMenu();
+  if(leaving)return;
+  leaving=true;if(FL())Flee.patch({out:1});goOut();
+  if(net()){if(waiting){waiting=false;UI.sel=null}Net.autoMe()}
+  else if(waiting){waiting=false;UI.sel=null;play(0,AI.choose(S,0,level(0)))}
+  UI.render();
+}
+/* 앱이 꺼졌다 돌아온 1인용 판 이어 치기. 막 낸 패(mv)가 있으면 물릴 수 없다 */
+function resume(L){
+  ++GID;mode=1;nag=L.nag|0;starter=L.starter|0;stake=L.stake;Settings.set('opp',L.o);S=Flee.unpack(L.s);UI.sel=null;waiting=false;
+  fresh(L.out);UI.hideMenu();Flee.set(L);Flee.guard();UI.render();
+  if(S.chong){const c=S.chong;return endGame(c.p,{kind:'chong',month:c.m,floor:c.from==='floor'})}
+  const c=L.mv!=null&&S.hands[S.turn].find(x=>x.id===L.mv);
+  return c?play(S.turn,c):nextTurn();
+}
 function playHuman(c){if(!humanCard(c.id))return;waiting=false;if(net()){UI.render();return click(c.id)}play(viewer(),c)}
 let click=null;
 
@@ -71,12 +96,13 @@ async function pick(p,opts,src){
   if(a.t===b.t&&a.pi===b.pi&&a.s===b.s)return a;
   if(net()){const id=await Net.decide(p,'p',()=>UI.askPick(src,opts).then(x=>x.id),()=>(AI.pick(S,p,opts,'normal')||a).id);return opts.find(x=>x.id===id)||a}
   if(bot(p))return AI.pick(S,p,opts,level(p));
-  return UI.askPick(src,opts);
+  return you(()=>UI.askPick(src,opts),()=>AI.pick(S,p,opts,level(p))||a);
 }
 async function play(p,c){
   const g=GID,alive=()=>g===GID,E=async(n,d)=>{await emit(n,d);return alive()};
+  if(mode===1&&FL())Flee.patch({mv:c.id});
   const T=Engine.beginTurn(S,p);
-  const which=(kind,ask,ai)=>net()?Net.decide(p,kind,ask,ai):bot(p)?ai():ask();
+  const which=(kind,ask,ai)=>net()?Net.decide(p,kind,ask,ai):bot(p)?ai():you(ask,ai);
   const emitNew=async from=>{for(const s of T.specials.slice(from))if(!await E('special',s))return false;return true};
   /* 조커 내기: 피로 가져오고(+피 뺏기), 더미에서 한 장 가져와 한 번 더 */
   if(c.bonus){
@@ -154,7 +180,7 @@ async function play(p,c){
   if(sc){
     let go=false;
     if(S.hands[p].length>0){
-      go=net()?await Net.decide(p,'o',()=>UI.askGo(sc,S.go[p]),()=>!!AI.go(S,p,'normal')):isAI(p)?AI.go(S,p,level(p)):await UI.askGo(sc,S.go[p]);
+      go=net()?await Net.decide(p,'o',()=>UI.askGo(sc,S.go[p]),()=>!!AI.go(S,p,'normal')):isAI(p)?AI.go(S,p,level(p)):await you(()=>UI.askGo(sc,S.go[p]),()=>AI.go(S,p,level(p)));
       if(!alive())return;
     }
     if(go){const k=Engine.declareGo(S,p);if(!await E('goDeclared',{player:p,count:k,score:sc}))return}
@@ -170,14 +196,15 @@ async function endGame(w,extra={}){
   let gk='auto';
   const ch=Engine.gukjinChoice(S,w,o);
   if(ch&&!ch.same){
-    gk=net()?await Net.decide(ch.holder,'k',()=>UI.askGukjin(ch,names()),()=>ch.best):bot(ch.holder)?ch.best:await UI.askGukjin(ch,names());
+    gk=net()?await Net.decide(ch.holder,'k',()=>UI.askGukjin(ch,names()),()=>ch.best):bot(ch.holder)?ch.best:await you(()=>UI.askGukjin(ch,names()),()=>ch.best);
     if(g!==GID)return;
   }
   const res=Engine.settle(S,w,{...o,gukjin:gk});
   nag=0;starter=w;
   const D=Settings.data,Tt=mode===1?D.t1:D.t2;Tt[w]+=res.fin;Tt[1-w]-=res.fin;Settings.save();
   const pay=TEST?null:Money.settle(mode,w,res.fin,stake);
-  if(net()&&!pay.again)Net.record(w,pay.pay);
+  if(FL())Flee.clear();
+  if(net()){Net.done(w,pay.pay);if(!pay.again)Net.record(w,pay.pay)}
   UI.render();
   await Hooks.emit('gameEnd',{result:res,pay});
   if(g!==GID)return;
@@ -190,18 +217,18 @@ async function endGame(w,extra={}){
     }
     if(pay.bust)return bustThen(mode,pay.loser,newGame);   // 파산 이벤트를 끝내야 다음 판
     newGame();
-  });if(isAuto()&&!pay.bust)UI.autoNext()},600);
+  });if(leaving||(isAuto()&&!pay.bust))UI.autoNext()},600);
 }
 async function nagari(){
   const g=GID;
-  S.over=true;waiting=false;nag++;UI.render();
+  S.over=true;waiting=false;nag++;if(FL())Flee.clear();if(net())Net.done(-1,0);UI.render();
   await Hooks.emit('nagari',{count:nag});
   if(g!==GID)return;
   if(TEST){window.__onEnd&&window.__onEnd({nagari:true});return}
   UI.showNagari(nag).then(v=>!v?showMenu():net()?Net.ready():newGame());
   if(isAuto())UI.autoNext();
 }
-function showMenu(){if(typeof Net!=='undefined'&&Net.active())Net.leave();GID++;S=null;waiting=false;UI.showMenu()}
+function showMenu(){leaving=false;if(typeof Net!=='undefined'&&Net.active())Net.leave();GID++;S=null;waiting=false;UI.showMenu()}
 function bustThen(m,loser,next){
   const g=GID;
   return BustEvent.run(m,loser).then(v=>{
@@ -217,13 +244,14 @@ function startNet(r){
   UI.hideMenu();newGame(r);
 }
 function start(m){
+  if(FL()&&Flee.live())return Flee.check();
   if(m===2)return Net.open();
   if(!Money.canPlay(m))return bustThen(m,Money.broke(m),()=>start(m));
   mode=m;nag=0;starter=0;UI.hideMenu();newGame()}
 
-const api={ctx,start,startNet,netNext:()=>({starter,nag}),showMenu,newGame,humanCard,playHuman,setAuto,state:()=>S};
+const api={ctx,start,startNet,netNext:()=>({starter,nag}),showMenu,newGame,humanCard,playHuman,setAuto,leaveGame,leaving:()=>leaving,playing,resume,state:()=>S};
 if(TEST)window.__api={newGame,setMode:m=>{mode=m},state:()=>S,calc:Engine.calc,Engine,Hooks,
   stack:d=>{nextDeck=d},setStarter:p=>{starter=p},setNag:n=>{nag=n},getNag:()=>nag};
 return api;
 })();
-if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Hall.init();Game.showMenu();Update.init();Net.fromLink()}
+if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Hall.init();Game.showMenu();Update.init();Flee.init();Flee.check().then(v=>{if(!v)Net.fromLink()})}

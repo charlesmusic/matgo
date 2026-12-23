@@ -134,6 +134,7 @@ function recHTML(){
   const C=[['친 판',sum(m=>s[m].n)+'판'],['이긴 판',w+'승'],['진 판',l+'패'],['승률',w+l?Math.round(w/(w+l)*100)+'%':'-'],
     ['최고 점수',max(m=>s[m].best[0])+'점'],['최다 연승',(max(m=>h.m[m].ms)||'-')+(max(m=>h.m[m].ms)?'연승':'')],['한 판에 가장 많이 딴 돈',max(m=>h.m[m].mp)?Money.fmt(max(m=>h.m[m].mp)):'-'],['파산시킨 상대',ko+'번']];
   if(scope!=='2')C.push(['내 파산 (모두 합쳐)',Money.stats().bust+'번']);
+  if(Money.stats().flee)C.push(['도망 벌금 (모두 합쳐)',Money.stats().flee+'번']);
   if(scope!=='1')C.push(['함께 친 친구',Net.friends().length+'명']);
   return `<div class="hSeg" role="group" aria-label="기록 범위">${[['all','통합'],['1','1인용'],['2','2인용']].map(([v,t])=>`<button type="button" data-scope="${v}" aria-pressed="${scope===v}">${t}</button>`).join('')}</div>
 <div class="hStats">${C.map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('')}</div><p class="hSum">연승과 가장 많이 딴 돈은 기록실이 생긴 날부터 세요.</p>${scope!=='1'?'<button type="button" class="hBtn" data-friends>친구별 전적 보기</button>':''}`;

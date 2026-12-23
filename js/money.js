@@ -51,6 +51,15 @@ const lack=n=>Math.max(0,n+10000-W().me);
 function pay(n){if(lack(n))return false;W().me-=n;Settings.save();return true}
 function loan(){if(left()<=0)return;use();W().me+=LOAN.get;if(T)T[0]=W().me;W().debt=debt()+LOAN.owe;Settings.save()}
 function give(mode,p,n){if(p===0){if(left()<=0)return;use()}put(mode,p,get(mode,p)+n);Settings.save()}
+/* 도망 벌금(flee.js): 가진 돈까지만 낸다. 1인용이면 상대 캐릭터에게 몫을 준다 */
+function fine(mode,id,all,share){
+  const w=W(),p=Math.min(all,w.me);w.me-=p;w.flee=(w.flee||0)+1;if(p&&!w.me)w.bust++;
+  if(mode===1){const m=w.opp[id];w.opp[id]=(ok(m)?m:START)+Math.min(share,p)}
+  Settings.save();return p;
+}
+function gain(n){W().me+=n;Settings.save()}
+/* 자리를 비운 사이 끝난 2인용 판의 돈. 이미 정산했으면 true */
+function absent(gid,d){const w=W();if(w.seen===gid)return true;w.seen=gid;w.me=Math.max(0,w.me+d);if(d<0&&!w.me)w.bust++;Settings.save();return false}
 function refillOpp(){W().opp[oppId()]=START;Settings.save()}
 function setTwo(a){T=a&&a.slice()}   // 2인용 판 시작: [내 돈, 상대 돈, 판 이름] · 방을 나가면 null
 function addTrophy(id){const t=W().tro||(W().tro={});t[id]=(t[id]||0)+1;Settings.save()}
@@ -65,6 +74,6 @@ function fmt(n){
   const s=n<0?'-':'';n=Math.abs(n);const e=Math.floor(n/1e8),m=Math.floor(n%1e8/1e4);
   return s+(e?e.toLocaleString()+'억':'')+(e&&m?' ':'')+(m||!e?(m?m.toLocaleString()+'만':'0'):'')+'원';
 }
-return {START,STAKES,stake,get,limit,settle,canPlay,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0}),
-  REFILL,NICKFEE,left,untilMidnight,lack,pay,resetKind,LOAN,debt,loan,give,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
+return {START,STAKES,stake,get,limit,settle,canPlay,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0,flee:W().flee||0}),
+  REFILL,NICKFEE,left,untilMidnight,lack,pay,resetKind,LOAN,debt,loan,give,fine,gain,absent,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
 })();
