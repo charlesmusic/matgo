@@ -407,10 +407,17 @@ async function exitGame(){
   if(!await panel('<h2>게임을 끝낼까요?</h2><p>돈과 기록은 저장되어 있어요.</p>',[{t:'끝내기',v:1,cls:'red'},{t:'계속하기',v:0,cls:'gray'}]))return;
   try{Sound.bgm(null)}catch(e){}
   const b=$('#bye');b.querySelector('img').src=meChar().img;
-  b.querySelector('p').innerHTML=`${nick('nick')?nick('nick')+'님, ':''}남은 돈 <b>${Money.fmt(Money.get(1,0))}</b><br>휴대폰의 홈 버튼이나 뒤로 버튼으로 나가시면 돼요.`;
+  b.querySelector('p').innerHTML=`${nick('nick')?nick('nick')+'님, ':''}남은 돈 <b>${Money.fmt(Money.get(1,0))}</b>`;$('#byEnd').disabled=false;
   b.hidden=false;
   try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
   try{window.close()}catch(e){}
+}
+/* 게임 종료 버튼. 휴대폰이 스스로 닫는 것을 막으면 한 번에 나가는 방법을 알려 준다 */
+async function endApp(){
+  $('#byEnd').disabled=true;
+  try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}   // 아래쪽 뒤로·홈 버튼이 보이게
+  try{window.close()}catch(e){}
+  setTimeout(()=>{$('#bye p').innerHTML=HOVER?'브라우저가 스스로 닫는 것을 막아 놨어요.<br>창의 <b>✕</b>를 눌러 주세요.':'휴대폰이 앱이 스스로 꺼지는 것을 막아 놨어요.<br>화면 맨 아래 <b>〈 뒤로 버튼</b>을 누르면 꺼져요.';$('#byEnd').disabled=false},600);
 }
 function openPicker(from){
   pickFrom=from;const cur=curChar().id;
@@ -514,7 +521,8 @@ function init(){
   $('#mTot').onclick=e=>{if(e.target.closest('#mFr'))Net.openFriends()};
   $('#mTot').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='mFr')Net.openFriends()};
   $('#mExit').onclick=exitGame;
-  $('#bye button').onclick=()=>{$('#bye').hidden=true;Hooks.emitSync('menuShown',{})};
+  $('#byEnd').onclick=endApp;
+  $('#byGo').onclick=()=>{$('#bye').hidden=true;Hooks.emitSync('menuShown',{})};
   $('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^nk/.test(e.target.id))e.target.blur()});
   $('#mOpp').onclick=()=>openPicker('menu');oppBtn();
   /* 홈 화면 앱 설치 버튼: Chrome이 설치 가능하다고 알려 줄 때만 보임 */
@@ -546,7 +554,7 @@ function init(){
   $('#bFull').onclick=()=>fullscreen(false);
   /* 휴대폰 브라우저 탭: 아무 곳이나 한 번 터치하면 전체 화면 (홈 화면 앱으로 열었을 때는 이미 전체 화면) */
   document.addEventListener('pointerup',()=>{
-    try{if(HOVER||document.fullscreenElement||document.webkitFullscreenElement)return;
+    try{if(HOVER||!$('#bye').hidden||document.fullscreenElement||document.webkitFullscreenElement)return;
       if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)return;
       fullscreen(true)}catch(e){}
   },{passive:true});

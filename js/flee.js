@@ -9,13 +9,13 @@
 var Flee=(()=>{
 const FINE=6000000,PAY=5000000;
 const live=()=>Settings.data.live||null;
-let free=null;
+let free=null,watch=null;
 /* 다른 창에서 치고 있는 판을 도망으로 보지 않도록, 치는 동안 자물쇠를 쥔다 */
 function hold(){if(free||!navigator.locks)return;navigator.locks.request('matgo-live',()=>new Promise(r=>{free=r})).catch(()=>{})}
 const taken=()=>navigator.locks?navigator.locks.request('matgo-live',{ifAvailable:true},l=>!l).catch(()=>false):Promise.resolve(false);
 function set(L){Settings.data.live=L;Settings.save();hold()}
 function patch(o){if(live()){Object.assign(live(),o);Settings.save()}}
-function clear(){if(live()){delete Settings.data.live;Settings.save()}if(free){free();free=null}}
+function clear(){if(live()){delete Settings.data.live;Settings.save()}if(free){free();free=null}if(watch){watch.destroy();watch=null}}
 const pack=S=>JSON.parse(JSON.stringify({...S,ppeok:[...S.ppeok]})),unpack=s=>{const S=JSON.parse(JSON.stringify(s));S.ppeok=new Map(S.ppeok);return S};
 const won=n=>Money.fmt(n);
 const ruleText=()=>`벌금 <b>${won(FINE)}</b>을 내고, 그중 <b>${won(PAY)}</b>은 상대가 받아요.`;
@@ -64,8 +64,13 @@ async function check(){
 function init(){
   addEventListener('beforeunload',e=>{if(live()&&Game.playing()){e.preventDefault();e.returnValue=''}});
   /* 휴대폰 뒤로 가기로 게임이 꺼지지 않게 */
-  addEventListener('popstate',()=>{if(Game.playing()){guard();UI.askLeave()}});
+  addEventListener('popstate',()=>{if(Game.playing())back()});
 }
-function guard(){try{if(!(history.state&&history.state.g))history.pushState({g:1},'')}catch(e){}}
+function back(){watch=null;guard();if(document.querySelector('#sheet').classList.contains('hide'))UI.askLeave();else UI.closePanel(0)}
+/* CloseWatcher 가 있으면 방문 기록을 쌓지 않는다. 기록이 쌓이면 '게임 종료' 버튼(window.close)이 막힌다 */
+function guard(){
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+  if(window.CloseWatcher){if(!watch)try{watch=new CloseWatcher();watch.onclose=()=>{if(Game.playing())back();else watch=null}}catch(e){}return}
+  try{if(!(history.state&&history.state.g))history.pushState({g:1},'')}catch(e){}}
 return {FINE,PAY,live,set,patch,clear,pack,unpack,check,init,guard,ruleText,got};
 })();

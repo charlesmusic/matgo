@@ -239,7 +239,9 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #bye[hidden]{display:none}
 #bye img{height:38vh}
 #bye h2,#bye p{margin:0}
-#bye p{line-height:1.5}
+#bye #byEnd{background:#c62828;color:#fff}#bye button:disabled{opacity:.55}
+#bye p{line-height:1.5;word-break:keep-all}
+#bye .byB{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 #bye button{margin-top:6px;border:0;border-radius:12px;background:#ffd54f;color:#3b2410;font-weight:900;font-size:18px;min-height:48px;padding:0 1.6em}
 /* 네트워크 대전 */
 #note{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-150%);z-index:200;max-width:min(92vw,560px);width:max-content;background:#1b3a2a;color:#fff;border:2px solid #ffd54f;border-radius:14px;padding:.6em 1em;font-weight:800;font-size:15px;line-height:1.4;text-align:center;word-break:keep-all;pointer-events:none;visibility:hidden;transition:transform .25s,visibility .25s}
@@ -369,7 +371,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 <div id="toast"></div>
 <div id="note" role="status"></div>
 <div id="netBar" role="status" hidden></div>
-<div id="bye" hidden><img alt=""><h2>오늘 판은 여기까지!</h2><p></p><button type="button">다시 치기</button></div>
+<div id="bye" hidden><img alt=""><h2>오늘 판은 여기까지!</h2><p></p><div class="byB"><button type="button" id="byEnd">게임 종료</button><button type="button" id="byGo">다시 치기</button></div></div>
 <div id="event" role="dialog" aria-modal="true" hidden></div>
 <div id="modal" class="hide"></div>
 <div id="sheet" class="hide" role="dialog" aria-modal="true"></div>
