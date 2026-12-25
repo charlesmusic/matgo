@@ -433,12 +433,18 @@ const noteOff=()=>$('#note').classList.remove('on');   // 다른 창이 뜨면 �
 function note(t){const e=$('#note');e.textContent=t;e.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>e.classList.remove('on'),4200)}
 /* 이름이나 모습이 바뀌면 보이는 곳을 모두 새로 그린다 */
 function refreshWho(){oppBtn();if($('#menu').style.display!=='none')menuRecords();if(ctx().S)render()}
+/* 마침 화면의 캐릭터: 열 때마다 새 그림으로 바꿔 넣고, 글자와 함께 바로 그리게 한다. 못 받으면 한 번 더 받는다 */
+function byePic(b){
+  const i=new Image(),u=meChar().img;i.alt='';i.decoding='sync';
+  i.onerror=()=>{i.onerror=null;i.src=u+'?r='+Date.now()};
+  i.src=u;b.querySelector('img').replaceWith(i);
+}
 /* 게임 끝내기: 앱 창을 닫아 보고, 브라우저가 막으면 마침 화면을 보여 준다 */
 async function exitGame(){
   /* 아이패드·아이폰은 어차피 손으로 쓸어 올려야 꺼지므로, 묻지 않고 바로 마침 화면으로 */
   if(!IOS&&!await panel('<h2>게임을 끝낼까요?</h2><p>돈과 기록은 저장되어 있어요.</p>',[{t:'끝내기',v:1,cls:'red'},{t:'계속하기',v:0,cls:'gray'}]))return;
   try{Sound.bgm(null)}catch(e){}
-  const b=$('#bye');b.querySelector('img').src=meChar().img;
+  const b=$('#bye');byePic(b);
   b.querySelector('p').innerHTML=`${nick('nick')?nick('nick')+'님, ':''}남은 돈 <b>${Money.fmt(Money.get(1,0))}</b>${Money.vault()?` · 금고 <b>${Money.fmt(Money.vault())}</b>`:''}`;$('#byEnd').disabled=false;
   if(IOS){
     $('#byEnd').hidden=true;b.classList.add('ios');
@@ -446,6 +452,9 @@ async function exitGame(){
   }
   b.hidden=false;
   try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
+  if(IOS)return;   // 여기서 window.close 를 부르면 꺼지지도 않으면서 사파리가 그림 받기와 그리기를 멈춘다
+  try{await Promise.race([b.querySelector('img').decode(),sleep(1500)])}catch(e){}   // 안 꺼질 때를 위해 그림부터 받고 닫는다
+  if(b.hidden)return;
   try{window.close()}catch(e){}
 }
 /* 게임 종료 버튼. 휴대폰이 스스로 닫는 것을 막으면 한 번에 나가는 방법을 알려 준다 */
