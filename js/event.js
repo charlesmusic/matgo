@@ -61,8 +61,8 @@ const josa=(w,a,b)=>((w.charCodeAt(w.length-1)-0xAC00)%28)?a:b;
 async function meBust(mode,p){
   const ch=char(),who='';
   let first=true;
-  const vb=Money.canOut()?[{t:`🔐 금고에서 ${Money.fmt(Money.VUNIT)} 꺼내기`,sub:`금고에 ${Money.fmt(Money.vault())} 있어요 · 충전 횟수는 그대로`,v:'vault',cls:'wide'}]:[];
-  const fromVault=()=>{Money.moveVault(-1);UI.note(`금고에서 ${Money.fmt(Money.VUNIT)}을 꺼냈어요. 금고에 ${Money.fmt(Money.vault())} 남았어요.`);return close('again')};
+  const vb=Money.canOut()?[{t:`🔐 금고에서 ${Money.fmt(Money.VUNIT)} 꺼내기`,sub:`수수료 떼고 ${Money.fmt(Money.vaultNet(1))} · 충전 횟수는 그대로`,v:'vault',cls:'wide'}]:[];
+  const fromVault=()=>{Money.moveVault(-1);UI.note(`금고에서 꺼내 수수료 ${Money.fmt(Money.vaultFee(1))}을 떼고 ${Money.fmt(Money.vaultNet(1))}을 받았어요. 금고에 ${Money.fmt(Money.vault())} 남았어요.`);return close('again')};
   for(;;){
     const n=Money.left();
     if(!n){

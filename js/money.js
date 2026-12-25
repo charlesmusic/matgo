@@ -52,14 +52,16 @@ const lack=n=>Math.max(0,n+10000-W().me);
 function pay(n){if(lack(n))return false;W().me-=n;Settings.save();return true}
 function loan(){if(left()<=0)return;use();W().me+=LOAN.get;if(T)T[0]=W().me;W().debt=debt()+LOAN.owe;Settings.save()}
 function give(mode,p,n){if(p===0){if(left()<=0)return;use()}put(mode,p,get(mode,p)+n);Settings.save()}
-/* 금고: VUNIT 단위로만 넣고 꺼낸다. 넣기는 가진 돈이 VMIN 이상일 때만(한 묶음 넣을 때마다 따짐), 꺼내기는 언제든지 */
-const VUNIT=10000000,VMIN=20000000;
+/* 금고: VUNIT 단위로만 넣고 꺼낸다. 넣기는 가진 돈이 VMIN 이상일 때만(한 묶음 넣을 때마다 따짐), 꺼내기는 언제든지.
+ * 넣을 때는 수수료가 없고, 꺼낼 때 1/VCUT 을 뗀다. 금고에서는 묶음 그대로 빠지고 받는 돈에서 떼므로 금고 돈은 늘 VUNIT 단위로 남는다 */
+const VUNIT=10000000,VMIN=20000000,VCUT=10;
+const vaultFee=n=>n*VUNIT/VCUT,vaultNet=n=>n*VUNIT-vaultFee(n);   // n묶음 꺼낼 때의 수수료 · 받는 돈
 const vault=()=>W().vault||0,total=()=>W().me+vault();
 const canIn=()=>Math.max(0,Math.floor((W().me-VMIN)/VUNIT)+1),canOut=()=>Math.floor(vault()/VUNIT);   // 묶음 수
 /* n묶음 넣기(+) · 꺼내기(-) */
 function moveVault(n){
   if(!Number.isInteger(n)||!n||n>canIn()||-n>canOut())return false;
-  const w=W();w.me-=n*VUNIT;w.vault=vault()+n*VUNIT;if(T)T[0]=w.me;Settings.save();return true;
+  const w=W();w.me+=n>0?-n*VUNIT:vaultNet(-n);w.vault=vault()+n*VUNIT;if(T)T[0]=w.me;Settings.save();return true;
 }
 /* 도망 벌금(flee.js): 가진 돈까지만 낸다. 1인용이면 상대 캐릭터에게 몫을 준다 */
 function fine(mode,id,all,share){
@@ -85,5 +87,5 @@ function fmt(n){
   return s+(e?e.toLocaleString()+'억':'')+(e&&m?' ':'')+(m||!e?(m?m.toLocaleString()+'만':'0'):'')+'원';
 }
 return {START,STAKES,stake,get,limit,settle,canPlay,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0,flee:W().flee||0}),
-  VUNIT,VMIN,vault,total,canIn,canOut,moveVault,REFILL,NICKFEE,left,untilMidnight,lack,pay,resetKind,LOAN,debt,loan,give,fine,gain,absent,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
+  VUNIT,VMIN,vault,total,canIn,canOut,moveVault,vaultFee,vaultNet,REFILL,NICKFEE,left,untilMidnight,lack,pay,resetKind,LOAN,debt,loan,give,fine,gain,absent,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
 })();
