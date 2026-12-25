@@ -404,17 +404,18 @@ function openNick(){
 function openVault(){
   const m=Money,u=m.fmt(m.VUNIT),menu=$('#menu').style.display!=='none';
   if(Game.playing()||Flee.live()||(menu&&online()))return note('금고는 판이 끝난 뒤에 열 수 있어요.');
-  const p=panel(`<div class="shd"><h2>🔐 금고</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="vt"></div>`,[],'wide');
+  const p=panel(`<div class="shd"><h2>🔐 금고</h2><button type="button" class="sbtn gray" data-close>닫기</button></div><div class="vw"><div>${VaultArt.html(m.canOut())}<p class="ntip">금고에 넣은 돈은 판에서 져도 잃지 않아요. 대신 판돈으로 쓰려면 꺼내야 해요.</p></div><div class="vt"></div></div>`,[],'wide');
   const draw=msg=>{
     const i=m.canIn(),o=m.canOut(),b=(n,t,off)=>`<button type="button" class="sbtn${n<0?' out':''}" data-n="${n}" ${off?'disabled':''}>${t}</button>`;
     $('#sheet .vt').innerHTML=`<div class="vb"><div>내 돈<b>${m.fmt(m.get(1,0))}</b></div><div class="in">금고<b>${m.fmt(m.vault())}</b></div></div>
 <div class="vg">${b(1,u+' 넣기',!i)}${b(-1,u+' 꺼내기',!o)}${i>1?b(i,m.fmt(i*m.VUNIT)+' 한꺼번에 넣기'):'<i></i>'}${o>1?b(-o,m.fmt(o*m.VUNIT)+' 모두 꺼내기'):'<i></i>'}</div>
-<p class="vm" role="status">${msg||(i?'':`내 돈이 ${m.fmt(m.VMIN)} 이상이면 넣을 수 있어요.`)}</p><p class="ntip">금고에 넣은 돈은 판에서 져도 잃지 않아요. 대신 판돈으로 쓰려면 꺼내야 해요.</p>`;
+<p class="vm" role="status">${msg||(i?'':`내 돈이 ${m.fmt(m.VMIN)} 이상이면 넣을 수 있어요.`)}</p>`;
   };
-  draw();
+  draw();VaultArt.open();
   $('#sheet .vt').onclick=e=>{
     const b=e.target.closest('button[data-n]'),n=b&&+b.dataset.n;if(!n)return;
     const ok=m.moveVault(n);draw(ok?`${m.fmt(Math.abs(n)*m.VUNIT)}을 ${n>0?'금고에 넣었어요':'금고에서 꺼냈어요'} ✓`:'');
+    if(ok)VaultArt.move($('#sheet .vs'),n,m.canOut());
     const f=$(`#sheet .vt button[data-n="${n>0?1:-1}"]`);if(f&&!f.disabled)f.focus();
     vaultBtn();if(menu)menuRecords();
     const r=$('#modal .tot b');if(r)r.textContent=m.fmt(m.get(1,0));   // 결과 화면의 '남은 돈'

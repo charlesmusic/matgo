@@ -250,6 +250,28 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .ntip{font-size:14px;color:#6b5a3e;margin:.3em 0!important}
 .vb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:.3em 0 .6em}.vb div{background:#f1e8d4;border-radius:12px;padding:.5em;text-align:center;font-weight:700}.vb .in{background:#4a2a10;color:#ffe9a8}.vb b{display:block;font-size:1.45em;line-height:1.3}
 .vg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vg .sbtn{min-height:50px;font-size:clamp(15px,3.2vh,19px);padding:.3em .4em;word-break:keep-all}.vg .out{background:#8d5a12;box-shadow:0 3px 0 #5c3908}.vg .sbtn:disabled{background:#a9a9a0;box-shadow:none;cursor:not-allowed}
+.vw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px 16px;align-items:center}.vw .ntip{font-size:13px;line-height:1.35;text-align:center;word-break:keep-all}
+/* 금고 그림 (js/vault.js) */
+.vs{position:relative;aspect-ratio:320/215;max-width:460px;margin:0 auto;border-radius:12px;overflow:hidden;perspective:700px;container-type:inline-size}.vs svg{display:block;width:100%;height:100%}
+.vdoor{position:absolute;left:36.250%;top:17.700%;width:43.100%;height:65.100%;transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:rotateY(-128deg);animation:vOpen 1.500s cubic-bezier(.5,0,.3,1) both}
+.vdoor>div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.vdoor .bk{transform:rotateY(180deg)}
+@keyframes vOpen{0%,48%{transform:rotateY(0)}100%{transform:rotateY(-128deg)}}
+.dial{transform-box:fill-box;transform-origin:center;animation:vDial .7s ease-in-out both}@keyframes vDial{40%{transform:rotate(200deg)}100%{transform:rotate(-90deg)}}
+.vpig{position:absolute;right:1%;bottom:1%;width:31%}.vpig .pg{transform-box:fill-box;transform-origin:50% 100%;animation:vBob 2.400s ease-in-out infinite}@keyframes vBob{50%{transform:scale(1.02,.975)}}
+.vpig .eyes{transform-box:fill-box;transform-origin:center;animation:vBlink 3.600s infinite}@keyframes vBlink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.vpig .glad,.vpig .cry,.vpig .frown,.vpig.joy .eyes,.vpig.sad .smile{display:none}.vpig.joy .glad,.vpig.sad .cry,.vpig.sad .frown{display:inline}
+.vpig.joy .pg{animation:vJump .42s ease-out 3}@keyframes vJump{0%,100%{transform:scale(1.08,.9)}45%{transform:translateY(-14%) scale(.96,1.06)}}
+.vpig.sad .pg{animation:vSob .22s ease-in-out 8}@keyframes vSob{50%{transform:translateY(2%) rotate(-1.500deg)}}.vpig.sad .cry{animation:vTear .9s ease-in infinite}@keyframes vTear{to{transform:translateY(22px);opacity:0}}
+.vpig.bye .key,.vpig.bye .ear{transform-box:fill-box;transform-origin:50% 0;animation:vWave .3s ease-in-out 5}@keyframes vWave{25%{transform:rotate(12deg)}75%{transform:rotate(-12deg)}}
+.vsay{position:absolute;right:2%;top:3%;max-width:66%;background:#fffaf0;color:#33220f;border:2px solid #3a1c08;border-radius:12px;padding:.25em .6em;font-size:clamp(12px,4.200cqw,17px);font-weight:800;line-height:1.3;word-break:keep-all;animation:boxIn .25s ease-out}
+.vfx{position:absolute;inset:0;pointer-events:none}.vfx .fly{position:absolute;left:52%;top:52%;width:11%;height:auto;opacity:0}.vfx .in{animation:vIn .55s ease-in both}.vfx .out{animation:vOut .6s ease-out both}
+@keyframes vIn{0%{transform:translate(-460%,330%) rotate(-50deg) scale(1.500);opacity:0}15%{opacity:1}55%{transform:translate(-180%,-260%) rotate(20deg) scale(1.500)}95%{opacity:1}100%{transform:none;opacity:0}}
+@keyframes vOut{0%{transform:none;opacity:1}45%{transform:translate(-180%,-260%) rotate(-20deg) scale(1.500);opacity:1}100%{transform:translate(-460%,330%) rotate(50deg) scale(1.500);opacity:0}}
+.pop{transform-box:fill-box;transform-origin:50% 100%;animation:vPop .3s ease-out both}@keyframes vPop{from{transform:translateY(-12px) scale(.6);opacity:0}}
+.moth{animation:vMoth 6s ease-in-out infinite}@keyframes vMoth{0%,100%{transform:translate(205px,142px)}25%{transform:translate(150px,120px)}50%{transform:translate(222px,66px)}75%{transform:translate(172px,84px)}}
+.wing{animation:vFlap .16s linear infinite}@keyframes vFlap{50%{transform:scaleX(.45)}}
+@media (orientation:portrait){.vw{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.vs *{animation:none!important}.moth{transform:translate(185px,135px)}}
 .vm{margin:.6em 0 0;min-height:1.4em;font-weight:800;text-align:center}.sbtn.gold{background:#ffd54f;color:#3b2410;box-shadow:0 3px 0 #b28704;font-size:15px;margin-top:6px}
 .nkp{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.nkp p{margin:0}.nkp .nick{order:0;flex:none;flex-basis:auto}.nkp .sbtn{min-height:48px;padding:0 1.2em}
 .nmsg{background:#ffebee;color:#b71c1c;font-weight:800;border-radius:9px;padding:.4em .7em;margin:.3em 0!important}
@@ -611,6 +633,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 <script src="js/ai.js"></script>
 <script src="js/money.js"></script>
 <script src="js/chars.js"></script>
+<script src="js/vault.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/event.js"></script>
 <script src="js/fx.js"></script>
