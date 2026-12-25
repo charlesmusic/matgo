@@ -328,9 +328,9 @@ function open(msg,c0){
 }
 /* 초대 링크(?r=1234)로 열었을 때 */
 function fromLink(){
-  const m=/[?&]r=(\d{4})\b/.exec(location.search);if(!m||!okPlace())return;
+  const m=/[?&]r=(\d{4})\b/.exec(location.search),r=m?m[1]:Gate.invite();if(!r||!okPlace())return;   // 뒤쪽: 앱을 설치하기 전에 받은 초대
   try{history.replaceState(null,'',location.pathname)}catch(e){}
-  invited(m[1]);
+  invited(r);
 }
 function invited(c,msg){
   UI.panel(`<div class="shd"><h2>찰스맞고 초대가 왔어요!</h2>${UI.nickBox(()=>invited(c))}</div>${warn(msg)}${UI.nickTip()}<div class="npick"><b>내 캐릭터</b>${faces()}</div><div class="btns"><button type="button" id="nGo">${c}번 방에 들어가기</button></div>`,[],'wide');

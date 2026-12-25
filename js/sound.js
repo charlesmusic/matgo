@@ -356,7 +356,7 @@ function bgmStop(fade=.4){
   if(RUN){endRun(RUN,fade);RUN=null}
 }
 function bgmSync(){
-  const ok=want&&on('bgm')&&!document.hidden;
+  const ok=want&&on('bgm')&&!document.hidden&&!(typeof Gate!=='undefined'&&Gate.shown());   // 설치 화면에서는 조용히
   if(!ok){bgmStop(.3);return}
   if(RUN&&RUN.mood===want)return;
   const c=AC;if(!c||c.state!=='running')return;            // 잠금 해제 후 onstatechange 가 다시 부른다

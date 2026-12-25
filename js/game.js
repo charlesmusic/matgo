@@ -255,4 +255,4 @@ if(TEST)window.__api={newGame,setMode:m=>{mode=m},state:()=>S,calc:Engine.calc,E
   stack:d=>{nextDeck=d},setStarter:p=>{starter=p},setNag:n=>{nag=n},getNag:()=>nag};
 return api;
 })();
-if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Hall.init();Game.showMenu();Update.init();Flee.init();Flee.check().then(v=>{if(!v)Net.fromLink()})}
+if(!(typeof window!=='undefined'&&window.__TEST)){UI.init();Hall.init();Game.showMenu();Update.init();Flee.init();Gate.ready.then(Flee.check).then(v=>{if(!v)Net.fromLink()})}
