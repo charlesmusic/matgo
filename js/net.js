@@ -328,7 +328,7 @@ function open(msg,c0){
 }
 /* 초대 링크(?r=1234)로 열었을 때 */
 function fromLink(){
-  const m=/[?&]r=(\d{4})\b/.exec(location.search),r=m?m[1]:Gate.invite();if(!r||!okPlace())return;   // 뒤쪽: 앱을 설치하기 전에 받은 초대
+  const m=/[?&]r=(\d{4})\b/.exec(location.search),kept=Gate.invite(),r=m?m[1]:kept;if(!r||!okPlace())return;   // 뒤쪽: 앱을 설치하기 전에 받은 초대
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   invited(r);
 }
