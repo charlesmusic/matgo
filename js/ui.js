@@ -575,15 +575,8 @@ function init(){
   if(IOS)document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#bye').hidden)byGo()});
   $('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^nk/.test(e.target.id))e.target.blur()});
   $('#mOpp').onclick=()=>openPicker('menu');oppBtn();
-  /* 홈 화면 앱 설치 버튼: Chrome이 설치 가능하다고 알려 줄 때만 보임 */
-  let instEvt=null;const ib=$('#mInstall');
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(ib)ib.hidden=false});
-  addEventListener('appinstalled',()=>{instEvt=null;if(ib)ib.hidden=true});
-  /* 아이패드·아이폰은 설치 창이 없어서 방법을 안내한다 */
-  if(ib&&IOS&&!navigator.standalone&&window.top===window)ib.hidden=false;
-  if(ib)ib.onclick=async()=>{
-    if(IOS){panel('<h2>홈 화면에 추가하기</h2><p>사파리의 <b>공유 버튼</b>(네모에서 위로 화살표)을 누르고<br><b>홈 화면에 추가</b>를 고르세요.<br>홈 화면의 찰스맞고 그림으로 열면 주소창 없이 할 수 있어요.</p>',[{t:'알겠어요',v:1}]);return}
-    if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;ib.hidden=true};
+  /* 앱 설치 단추: 누르면 설치 화면(gate.js). PC 는 브라우저가 설치할 수 있다고 알려 줄 때만 보인다 */
+  const ib=$('#mInstall');if(Gate.menu())ib.hidden=false;ib.onclick=Gate.open;
   /* fx.js 등 다른 화면도 Game.ctx().names() 로 이름을 읽으므로, 여기서 '컴퓨터'를 고른 상대 이름으로 바꿔 준다 */
   if(typeof Game!=='undefined'&&Game.ctx&&!Game.ctx.__opp){const raw=Game.ctx;Game.ctx=()=>{const c=raw(),n0=c.names;return Object.assign({},c,{names:()=>fixN(n0())})};Game.ctx.__opp=1}
   /* 판 위 '소리' 버튼: 효과음·음성·배경음악을 한꺼번에 끄고, 다시 켜면 끄기 전 상태로 */
@@ -602,8 +595,8 @@ function init(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)turn()});
   $('#bFull').onclick=()=>fullscreen(false);
   /* 휴대폰 브라우저 탭: 아무 곳이나 한 번 터치하면 전체 화면 (홈 화면 앱으로 열었을 때는 이미 전체 화면) */
-  document.addEventListener('pointerup',()=>{
-    try{if(HOVER||!$('#bye').hidden||document.fullscreenElement||document.webkitFullscreenElement)return;
+  document.addEventListener('pointerup',e=>{
+    try{if(HOVER||e.target.closest('#mInstall')||!$('#bye').hidden||document.fullscreenElement||document.webkitFullscreenElement)return;
       if(matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)return;
       fullscreen(true)}catch(e){}
   },{passive:true});

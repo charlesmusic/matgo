@@ -9,6 +9,12 @@
   "background_color": "#E2AA3B",
   "theme_color": "#222223",
   "lang": "ko",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "manifest.webmanifest"
+    }
+  ],
   "icons": [
     {
       "src": "icon-192.png",
