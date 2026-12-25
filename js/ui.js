@@ -13,6 +13,9 @@ const $=s=>document.querySelector(s);
 const sleep=ms=>TEST?Promise.resolve():new Promise(r=>setTimeout(r,ms));
 const {MONTH,calc}=Engine;
 const HOVER=typeof window!=='undefined'&&window.matchMedia?matchMedia('(hover:hover) and (pointer:fine)').matches:true;
+/* 아이패드·아이폰: 웹 게임이 스스로 꺼질 수 없고 뒤로 버튼도 없다 (아이패드는 Macintosh 라고 알려 오기도 한다) */
+const IPAD=typeof navigator!=='undefined'&&(/iPad/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+const IOS=IPAD||(typeof navigator!=='undefined'&&/iPhone/.test(navigator.userAgent));
 let sel=null;
 const ctx=()=>Game.ctx();
 
@@ -432,10 +435,15 @@ function note(t){const e=$('#note');e.textContent=t;e.classList.add('on');clearT
 function refreshWho(){oppBtn();if($('#menu').style.display!=='none')menuRecords();if(ctx().S)render()}
 /* 게임 끝내기: 앱 창을 닫아 보고, 브라우저가 막으면 마침 화면을 보여 준다 */
 async function exitGame(){
-  if(!await panel('<h2>게임을 끝낼까요?</h2><p>돈과 기록은 저장되어 있어요.</p>',[{t:'끝내기',v:1,cls:'red'},{t:'계속하기',v:0,cls:'gray'}]))return;
+  /* 아이패드·아이폰은 어차피 손으로 쓸어 올려야 꺼지므로, 묻지 않고 바로 마침 화면으로 */
+  if(!IOS&&!await panel('<h2>게임을 끝낼까요?</h2><p>돈과 기록은 저장되어 있어요.</p>',[{t:'끝내기',v:1,cls:'red'},{t:'계속하기',v:0,cls:'gray'}]))return;
   try{Sound.bgm(null)}catch(e){}
   const b=$('#bye');b.querySelector('img').src=meChar().img;
   b.querySelector('p').innerHTML=`${nick('nick')?nick('nick')+'님, ':''}남은 돈 <b>${Money.fmt(Money.get(1,0))}</b>${Money.vault()?` · 금고 <b>${Money.fmt(Money.vault())}</b>`:''}`;$('#byEnd').disabled=false;
+  if(IOS){
+    $('#byEnd').hidden=true;b.classList.add('ios');
+    b.querySelector('p').innerHTML+=`<br>${IPAD?'아이패드':'아이폰'}에서는 게임이 스스로 꺼질 수 없어요.<br>화면 <b>맨 아래에서 위로 쓸어 올리면</b> 나가져요.<br><small>홈 버튼이 있으면 홈 버튼을 누르세요.</small>`;
+  }
   b.hidden=false;
   try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
   try{window.close()}catch(e){}
@@ -552,7 +560,10 @@ function init(){
   $('#mVault').onclick=()=>openVault();
   $('#mExit').onclick=exitGame;
   $('#byEnd').onclick=endApp;
-  $('#byGo').onclick=()=>{$('#bye').hidden=true;Hooks.emitSync('menuShown',{})};
+  const byGo=()=>{$('#bye').hidden=true;Hooks.emitSync('menuShown',{})};
+  $('#byGo').onclick=byGo;
+  /* 아이패드·아이폰: 나갔다가 다시 열면 마침 화면이 아니라 메인 화면부터 */
+  if(IOS)document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#bye').hidden)byGo()});
   $('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&/^nk/.test(e.target.id))e.target.blur()});
   $('#mOpp').onclick=()=>openPicker('menu');oppBtn();
   /* 홈 화면 앱 설치 버튼: Chrome이 설치 가능하다고 알려 줄 때만 보임 */
@@ -560,10 +571,9 @@ function init(){
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(ib)ib.hidden=false});
   addEventListener('appinstalled',()=>{instEvt=null;if(ib)ib.hidden=true});
   /* 아이패드·아이폰은 설치 창이 없어서 방법을 안내한다 */
-  const ios=/iPad|iPhone/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-  if(ib&&ios&&!navigator.standalone&&window.top===window)ib.hidden=false;
+  if(ib&&IOS&&!navigator.standalone&&window.top===window)ib.hidden=false;
   if(ib)ib.onclick=async()=>{
-    if(ios){panel('<h2>홈 화면에 추가하기</h2><p>사파리의 <b>공유 버튼</b>(네모에서 위로 화살표)을 누르고<br><b>홈 화면에 추가</b>를 고르세요.<br>홈 화면의 찰스맞고 그림으로 열면 주소창 없이 할 수 있어요.</p>',[{t:'알겠어요',v:1}]);return}
+    if(IOS){panel('<h2>홈 화면에 추가하기</h2><p>사파리의 <b>공유 버튼</b>(네모에서 위로 화살표)을 누르고<br><b>홈 화면에 추가</b>를 고르세요.<br>홈 화면의 찰스맞고 그림으로 열면 주소창 없이 할 수 있어요.</p>',[{t:'알겠어요',v:1}]);return}
     if(!instEvt)return;instEvt.prompt();try{await instEvt.userChoice}catch(e){}instEvt=null;ib.hidden=true};
   /* fx.js 등 다른 화면도 Game.ctx().names() 로 이름을 읽으므로, 여기서 '컴퓨터'를 고른 상대 이름으로 바꿔 준다 */
   if(typeof Game!=='undefined'&&Game.ctx&&!Game.ctx.__opp){const raw=Game.ctx;Game.ctx=()=>{const c=raw(),n0=c.names;return Object.assign({},c,{names:()=>fixN(n0())})};Game.ctx.__opp=1}
