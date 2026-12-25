@@ -248,6 +248,34 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #note.on{transform:translate(-50%,0);visibility:visible}
 .nick .sbtn{font-size:14px;padding:0 .8em;min-height:44px}
 .ntip{font-size:14px;color:#6b5a3e;margin:.3em 0!important}
+.vb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:.3em 0 .6em}.vb div{background:#f1e8d4;border-radius:12px;padding:.5em;text-align:center;font-weight:700}.vb .in{background:#4a2a10;color:#ffe9a8}.vb b{display:block;font-size:1.45em;line-height:1.3}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vg .sbtn{min-height:50px;font-size:clamp(15px,3.2vh,19px);padding:.3em .4em;word-break:keep-all}.vg small{display:block;font-size:max(12px,.74em);font-weight:600;line-height:1.25}.vg .out{background:#8d5a12;box-shadow:0 3px 0 #5c3908}.vg .sbtn:disabled{background:#a9a9a0;box-shadow:none;cursor:not-allowed}
+.vw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px 16px;align-items:center}.vw .ntip{font-size:13px;line-height:1.35;text-align:center;word-break:keep-all}
+/* 금고 그림 (js/vault.js): 닫힌 그림에서 오려 낸 문이 오른쪽 경첩을 따라 돌고, 다 열리면(.on) 밑에 있던 열린 그림이 드러난다 */
+.vs{cursor:pointer;position:relative;aspect-ratio:3/2;max-width:480px;margin:0 auto;border-radius:12px;overflow:hidden;container-type:inline-size;box-shadow:inset 0 0 0 2px #3a1c08}.vs img{position:absolute;display:block;height:auto}
+.vs .bgi{inset:0;width:100%;height:100%}.stuff,.vfx{position:absolute;inset:0;pointer-events:none}.stuff .pop{filter:brightness(.88) drop-shadow(0 1px 1px #000a)}
+.vwall,.vdoor{position:absolute;background:url(img/vault-closed.webp) no-repeat;pointer-events:none}
+.vwall{left:73.33%;top:0;width:26.67%;height:100%;background-size:375% 100%;background-position:100% 0;transition:opacity .08s}.vs.on .vwall{opacity:0;transition:opacity .12s .78s}
+.vdoor{left:38.33%;top:11.875%;width:35%;height:60%;background-size:285.714% 166.667%;background-position:58.97% 29.69%;transform-origin:100% 50%;transform:perspective(700px) rotateY(0);transition:transform .5s cubic-bezier(.3,.6,.6,1)}
+.vs.on .vdoor{transform:perspective(700px) rotateY(88deg);visibility:hidden;transition:transform .5s cubic-bezier(.5,0,.8,.6) .35s,visibility 0s .85s}
+.vdoor i{position:absolute;left:35.48%;top:31.25%;width:26.19%;aspect-ratio:1;border-radius:50%;background:url(img/vault-closed.webp) no-repeat;background-size:1090.909% 727.273%;background-position:55.93% 35.7%;transition:transform .5s}.vs.on .vdoor i{transform:rotate(210deg);transition:transform .35s ease-in-out}
+.vpig{position:absolute;inset:0;pointer-events:none}.vpig img{bottom:2.5%;transform-origin:50% 100%;visibility:hidden;filter:drop-shadow(0 3px 3px #0007)}
+.vpig .hi{left:2%;width:27.7%;animation:vBob 2.6s ease-in-out infinite}.vpig .joy{left:1%;width:30.3%}.vpig .sad{left:5%;width:23.7%}
+.vpig:not(.joy):not(.sad) .hi,.vpig.joy .joy,.vpig.sad .sad{visibility:visible}
+@keyframes vBob{50%{transform:scale(1.012,.985)}}
+.vpig.joy .joy{animation:vJump .55s cubic-bezier(.3,0,.5,1) 4}@keyframes vJump{0%,100%{transform:scale(1.05,.94)}45%{transform:translateY(-9%) scale(.98,1.03) rotate(2deg)}}
+.vpig.sad .sad{animation:vSob .28s ease-in-out infinite}@keyframes vSob{50%{transform:translateY(.8%) rotate(-.8deg)}}
+.vpig.bye .hi{animation:vWave .4s ease-in-out 5}@keyframes vWave{25%{transform:rotate(4deg)}75%{transform:rotate(-4deg)}}
+.vsay{position:absolute;left:2.5%;top:3%;max-width:66%;background:#fffaf0;color:#33220f;border:2px solid #3a1c08;border-radius:12px;padding:.25em .6em;font-size:clamp(12px,4.2cqw,17px);font-weight:800;line-height:1.3;word-break:keep-all;animation:boxIn .25s ease-out}
+.vfx .fly{left:50%;top:44%;width:12%;opacity:0}.vfx .note{width:9%}.vfx .in{animation:vIn .68s ease-in both}.vfx .out{animation:vOut .68s ease-out both}
+@keyframes vIn{0%{transform:translate(-330%,90%) rotate(-40deg) scale(1.35);opacity:0}15%{opacity:1}50%{transform:translate(-120%,-230%) rotate(15deg) scale(1.35)}92%{opacity:1}100%{transform:scale(.9);opacity:0}}
+@keyframes vOut{0%{transform:scale(.9);opacity:1}50%{transform:translate(-120%,-230%) rotate(-15deg) scale(1.35);opacity:1}100%{transform:translate(-330%,90%) rotate(40deg) scale(1.35);opacity:0}}
+.pop{animation:vPop .3s ease-out both}@keyframes vPop{from{transform:translateY(-30%) scale(.8);opacity:0}}
+.moth{position:absolute;left:0;top:0;width:8%;height:7%;animation:vMoth 7s ease-in-out infinite}.moth img{width:100%;animation:vFlap .2s linear infinite}@keyframes vFlap{50%{transform:scaleX(.45)}}
+@keyframes vMoth{0%,100%{transform:translate(590%,790%) rotate(12deg)}25%{transform:translate(680%,660%) rotate(-10deg)}50%{transform:translate(600%,250%) rotate(16deg)}75%{transform:translate(740%,290%) rotate(-12deg)}}
+@media (orientation:portrait){.vw{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.vs *{animation:none!important;transition:none!important}.moth{transform:translate(640%,760%)}}
+.vm{margin:.6em 0 0;min-height:1.4em;font-weight:800;text-align:center}.sbtn.gold{background:#ffd54f;color:#3b2410;box-shadow:0 3px 0 #b28704;font-size:15px;margin-top:6px}
 .nkp{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.nkp p{margin:0}.nkp .nick{order:0;flex:none;flex-basis:auto}.nkp .sbtn{min-height:48px;padding:0 1.2em}
 .nmsg{background:#ffebee;color:#b71c1c;font-weight:800;border-radius:9px;padding:.4em .7em;margin:.3em 0!important}
 .npick{display:flex;align-items:center;gap:10px;margin-top:6px}
@@ -298,6 +326,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .evB button{border:0;border-radius:12px;background:#fffaf0;color:#3b2410;font-weight:900;font-size:clamp(15px,4.2vh,22px);line-height:1.25;padding:.4em .5em;min-height:48px;box-shadow:0 3px 0 #9e8f6a;word-break:keep-all}
 .evB button:only-child{grid-column:1/-1;justify-self:center;min-width:60%}
 .evB button small{display:block;font-size:max(12px,.68em);font-weight:600;color:#6d5c3d}
+.evB button.wide{grid-column:1/-1;background:#ffd54f}
 .evB button.gray{background:#546e7a;color:#fff;box-shadow:0 3px 0 #37474f}
 .evB button.red{background:#c62828;color:#fff;box-shadow:0 3px 0 #8e0000}
 .evB button:disabled{opacity:.5}
@@ -520,8 +549,9 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 /* ---------- 기록실 ---------- */
 #modal h2 small{display:block;font-size:.62em;font-weight:700;margin-top:.35em;line-height:1.4}
 #mTot{display:flex;flex-direction:column;gap:inherit}
-#mHall{position:relative;min-height:44px;border-radius:14px;border:2px solid #ffd54f;background:linear-gradient(#6b3d16,#40220c);color:#ffe9a8;font:inherit;font-weight:900;font-size:17px;padding:0 1em;cursor:pointer}
-#mHall small{font-weight:600;font-size:13px;color:#f0dcb4;margin-left:.6em}
+.mRb{display:flex;gap:8px}.mRb button{flex:1 1 0;min-width:0;line-height:1.2}
+#mHall,#mVault{position:relative;min-height:44px;border-radius:14px;border:2px solid #ffd54f;background:linear-gradient(#6b3d16,#40220c);color:#ffe9a8;font:inherit;font-weight:900;font-size:17px;padding:0 1em;cursor:pointer}
+#mHall small,#mVault small{display:block;font-weight:600;font-size:13px;color:#f0dcb4;word-break:keep-all}
 #mHall i{position:absolute;right:-4px;top:-8px;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#d32f2f;color:#fff;font-style:normal;font-size:13px;padding:0 5px;box-sizing:border-box}
 #hall{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;color:#fff3d6;background:radial-gradient(120% 70% at 50% -10%,#7a4a22,#3a2110 60%,#22130a);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #hall[hidden]{display:none}
@@ -593,7 +623,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
     </div>
     <div class="mBot"><div id="mStake"></div><button id="mTurn" class="sub" hidden>세로로 보기</button></div>
   </div>
-  <div class="mR"><button id="mHall" type="button">🏆 기록실</button><div id="mTot"></div></div>
+  <div class="mR"><div class="mRb"><button id="mHall" type="button">🏆 기록실</button><button id="mVault" type="button">🔐 금고</button></div><div id="mTot"></div></div>
   <div id="mBy">made by 비타민밴드 찰스!</div>
 </div>
 
@@ -606,6 +636,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 <script src="js/ai.js"></script>
 <script src="js/money.js"></script>
 <script src="js/chars.js"></script>
+<script src="js/vault.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/event.js"></script>
 <script src="js/fx.js"></script>

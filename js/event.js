@@ -1,7 +1,7 @@
 /* event.js — 파산 이벤트 (게임 위에 덮는 장면)
  *   BustEvent.run(mode, loser) → 'again' 돈이 생겨 계속 칠 수 있음 · 'switch' 다른 상대를 고름 · 0 메뉴로
  * 상대 파산(1인용): 물건 받기(전리품) / 벌칙 시키기 / 다른 상대 부르기
- * 내 파산: 싹싹 빌기(5초 연타) / 꿔 쓰기(차용증, Money.loan) / 마지막 한 장 뽑기
+ * 내 파산: 금고에서 꺼내기(금고에 돈이 있을 때만, 충전 횟수를 쓰지 않음) / 싹싹 빌기(5초 연타) / 꿔 쓰기(차용증, Money.loan) / 마지막 한 장 뽑기
  * 돈은 여기서 이벤트를 끝내야만 생긴다. 중간에 나가면 0원 그대로라 다음에 다시 이 장면이 나온다.
  */
 var BustEvent=(()=>{
@@ -61,24 +61,27 @@ const josa=(w,a,b)=>((w.charCodeAt(w.length-1)-0xAC00)%28)?a:b;
 async function meBust(mode,p){
   const ch=char(),who='';
   let first=true;
+  const vb=Money.canOut()?[{t:`🔐 금고에서 ${Money.fmt(Money.VUNIT)} 꺼내기`,sub:`수수료 떼고 ${Money.fmt(Money.vaultNet(1))} · 충전 횟수는 그대로`,v:'vault',cls:'wide'}]:[];
+  const fromVault=()=>{Money.moveVault(-1);UI.note(`금고에서 꺼내 수수료 ${Money.fmt(Money.vaultFee(1))}을 떼고 ${Money.fmt(Money.vaultNet(1))}을 받았어요. 금고에 ${Money.fmt(Money.vault())} 남았어요.`);return close('again')};
   for(;;){
     const n=Money.left();
     if(!n){
       const q=draw({tone:'lose',me:'sad',ch,mood:'joy',line:'오늘은 그만하고 푹 쉬어. 내일 또 붙자고!',title:'오늘 충전은 <b>끝!</b>',
-        body:`<p>돈이 한 푼도 없는데, 하루 ${Money.REFILL}번인 충전을 다 썼어요.</p><p>밤 12시가 지나면 다시 ${Money.REFILL}번 충전할 수 있어요.<br><b>${Money.untilMidnight()}</b> 남았어요.</p>`,btns:[{t:'메뉴로',v:0}]});
+        body:`<p>돈이 한 푼도 없는데, 하루 ${Money.REFILL}번인 충전을 다 썼어요.</p><p>밤 12시가 지나면 다시 ${Money.REFILL}번 충전할 수 있어요.<br><b>${Money.untilMidnight()}</b> 남았어요.</p>`,btns:[...vb,{t:'메뉴로',v:0}]});
       if(first){snd('lose');rain('🍂',12)}
-      await q;return close(0);
+      return await q==='vault'?fromVault():close(0);
     }
     const debt=Money.debt();
     const q=draw({tone:'lose',me:'sad',ch,mood:'joy',line:ch?pick(ch.youbroke):'',title:`${who}<b>파산…</b>`,
       body:`<p>${who?who+'돈이':'돈이'} 한 푼도 없어요. 어떻게 마련할까요?<br>${n===1?'⚠️ <b>오늘 마지막 충전</b>이에요. 또 파산하면 밤 12시까지 기다려야 해요.':`오늘 충전 <b>${n}번</b> 남았어요. (하루 ${Money.REFILL}번)`}</p>`,
-      btns:[{t:'🙏 싹싹 빌기',sub:'5초 연타! 200만~600만원',v:'beg'},
+      btns:[...vb,{t:'🙏 싹싹 빌기',sub:'5초 연타! 200만~600만원',v:'beg'},
         {t:'🎴 마지막 한 장',sub:'운에 맡기기! 100만~1,000만원',v:'draw'},
         {t:'📜 꿔 쓰기',sub:debt?`빚 ${Money.fmt(debt)}부터 갚아야 해요`:'1,000만원 · 이자가 세요',v:'loan',off:!!debt},
         {t:'메뉴',v:0,cls:'gray'}]});
     if(first){snd('lose');say('파산!');rain('🍂',12);first=false}
     const v=await q;
     if(!v)return close(0);
+    if(v==='vault')return fromVault();
     const got=v==='beg'?await beg(ch):v==='draw'?await lastCard(ch):await loan(ch);
     if(!got)continue;
     if(v==='loan')Money.loan();else Money.give(mode,p,got);

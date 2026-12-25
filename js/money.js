@@ -1,7 +1,8 @@
 /* money.js — 판돈과 지갑 (게임 안에서만 쓰는 가짜 돈, DOM 없음)
  * 처음에 1,000만원씩 갖고 시작. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지(limit). 0원이 되면 파산 이벤트(event.js)를 거쳐야 다시 칠 수 있다.
  * 저장: Settings.data.wallet = {me, opp:{캐릭터번호:돈}, seen:마지막으로 정산한 네트워크 판, ko:상대를 파산시킨 횟수, bust:내가 파산한 횟수,
- *   debt:꿔 쓴 빚(이길 때마다 딴 돈의 30%로 갚음), tro:{캐릭터번호:받은 물건 수}}
+ *   debt:꿔 쓴 빚(이길 때마다 딴 돈의 30%로 갚음), tro:{캐릭터번호:받은 물건 수},
+ *   vault:금고에 넣어 둔 돈. 판에서 잃거나 벌금으로 나가지 않는다}
  *   Money.get(mode,p)  Money.stake()  Money.settle(mode,승자,점수,점당)  Money.canPlay(mode)  Money.refillOpp()  Money.loan()  Money.give(mode,p,원)  Money.fmt(원)
  * 내 돈(me)은 1인용·2인용이 함께 쓴다. 2인용 판에서는 두 기기가 똑같이 계산하도록, 판을 시작할 때 서로 알린 돈(T)으로 한도를 정한다.
  */
@@ -51,6 +52,17 @@ const lack=n=>Math.max(0,n+10000-W().me);
 function pay(n){if(lack(n))return false;W().me-=n;Settings.save();return true}
 function loan(){if(left()<=0)return;use();W().me+=LOAN.get;if(T)T[0]=W().me;W().debt=debt()+LOAN.owe;Settings.save()}
 function give(mode,p,n){if(p===0){if(left()<=0)return;use()}put(mode,p,get(mode,p)+n);Settings.save()}
+/* 금고: VUNIT 단위로만 넣고 꺼낸다. 넣기는 가진 돈이 VMIN 이상일 때만(한 묶음 넣을 때마다 따짐), 꺼내기는 언제든지.
+ * 넣을 때는 수수료가 없고, 꺼낼 때 1/VCUT 을 뗀다. 금고에서는 묶음 그대로 빠지고 받는 돈에서 떼므로 금고 돈은 늘 VUNIT 단위로 남는다 */
+const VUNIT=10000000,VMIN=20000000,VCUT=10;
+const vaultFee=n=>n*VUNIT/VCUT,vaultNet=n=>n*VUNIT-vaultFee(n);   // n묶음 꺼낼 때의 수수료 · 받는 돈
+const vault=()=>W().vault||0,total=()=>W().me+vault();
+const canIn=()=>Math.max(0,Math.floor((W().me-VMIN)/VUNIT)+1),canOut=()=>Math.floor(vault()/VUNIT);   // 묶음 수
+/* n묶음 넣기(+) · 꺼내기(-) */
+function moveVault(n){
+  if(!Number.isInteger(n)||!n||n>canIn()||-n>canOut())return false;
+  const w=W();w.me+=n>0?-n*VUNIT:vaultNet(-n);w.vault=vault()+n*VUNIT;if(T)T[0]=w.me;Settings.save();return true;
+}
 /* 도망 벌금(flee.js): 가진 돈까지만 낸다. 1인용이면 상대 캐릭터에게 몫을 준다 */
 function fine(mode,id,all,share){
   const w=W(),p=Math.min(all,w.me);w.me-=p;w.flee=(w.flee||0)+1;if(p&&!w.me)w.bust++;
@@ -63,8 +75,8 @@ function absent(gid,d){const w=W();if(w.seen===gid)return true;w.seen=gid;w.me=M
 function refillOpp(){W().opp[oppId()]=START;Settings.save()}
 function setTwo(a){T=a&&a.slice()}   // 2인용 판 시작: [내 돈, 상대 돈, 판 이름] · 방을 나가면 null
 function addTrophy(id){const t=W().tro||(W().tro={});t[id]=(t[id]||0)+1;Settings.save()}
-/* 기록 초기화. 돈이 늘어나는 초기화는 충전 1번으로 세고, 오늘 충전을 다 썼으면 돈과 빚은 그대로 둔다 */
-const resetKind=()=>W().me>=START?'free':left()>0?'refill':'keep';
+/* 기록 초기화. 금고도 비운다. 돈이 늘어나는 초기화는 충전 1번으로 세고, 오늘 충전을 다 썼으면 돈과 빚은 그대로 둔다 */
+const resetKind=()=>total()>=START?'free':left()>0?'refill':'keep';
 function reset(){
   const k=resetKind(),{me,debt:d}=W();if(k==='refill')use();
   Settings.data.wallet=null;W();if(k==='keep'){W().me=me;W().debt=d||0}
@@ -75,5 +87,5 @@ function fmt(n){
   return s+(e?e.toLocaleString()+'억':'')+(e&&m?' ':'')+(m||!e?(m?m.toLocaleString()+'만':'0'):'')+'원';
 }
 return {START,STAKES,stake,get,limit,settle,canPlay,reset,fmt,stats:()=>({ko:W().ko||0,bust:W().bust||0,flee:W().flee||0}),
-  REFILL,NICKFEE,left,untilMidnight,lack,pay,resetKind,LOAN,debt,loan,give,fine,gain,absent,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
+  VUNIT,VMIN,vault,total,canIn,canOut,moveVault,vaultFee,vaultNet,REFILL,NICKFEE,left,untilMidnight,lack,pay,resetKind,LOAN,debt,loan,give,fine,gain,absent,broke,refillOpp,setTwo,trophies:()=>W().tro||{},addTrophy};
 })();
