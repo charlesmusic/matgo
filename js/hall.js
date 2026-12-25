@@ -58,7 +58,7 @@ const A=[
 ['ko5','💸','큰손','상대를 5번 파산시키기',5,()=>Money.stats().ko+(Settings.data.hall.fk||[]).reduce((a,f)=>a+f.k,0)],
 ['tro5','🎁','수집가','전리품 5가지 모으기',5,kinds],
 ['troA','👑','동네 평정','전리품 모두 모으기',CHARS.length,kinds],
-['rich','💰','억대 부자','내 돈 1억원 모으기',1e8,()=>Math.max(N('rich'),Money.get(1,0))],
+['rich','💰','억대 부자','금고까지 합쳐 1억원 모으기',1e8,()=>Math.max(N('rich'),Money.total())],
 ['debt','📜','빚 청산','꿔 쓴 돈 다 갚기',1,()=>N('debt')],
 ['up','🌱','칠전팔기','파산한 뒤 다시 이기기',1,()=>N('up')],
 ['f1','🤝','친구에게 첫 승','2인용에서 이기기',1,()=>st()[2].w[0]],
@@ -80,7 +80,7 @@ function onEnd({result:r,pay}){
   else M.s=0;
   const c=Engine.calc(S.cap[0]);
   n.gN=Math.max(n.gN||0,c.gN);for(const k of ['godori','hong','cheong','cho'])if(c[k])add(k);
-  n.rich=Math.max(n.rich||0,Money.get(1,0));
+  n.rich=Math.max(n.rich||0,Money.total());
   if(pay.bust&&pay.loser===0)n.down=1;
   if(pay.bust&&pay.loser===1){
     const ch=UI.curChar();

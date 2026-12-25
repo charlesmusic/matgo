@@ -248,6 +248,9 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 #note.on{transform:translate(-50%,0);visibility:visible}
 .nick .sbtn{font-size:14px;padding:0 .8em;min-height:44px}
 .ntip{font-size:14px;color:#6b5a3e;margin:.3em 0!important}
+.vb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:.3em 0 .6em}.vb div{background:#f1e8d4;border-radius:12px;padding:.5em;text-align:center;font-weight:700}.vb .in{background:#4a2a10;color:#ffe9a8}.vb b{display:block;font-size:1.45em;line-height:1.3}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vg .sbtn{min-height:50px;font-size:clamp(15px,3.2vh,19px);padding:.3em .4em;word-break:keep-all}.vg .out{background:#8d5a12;box-shadow:0 3px 0 #5c3908}.vg .sbtn:disabled{background:#a9a9a0;box-shadow:none;cursor:not-allowed}
+.vm{margin:.6em 0 0;min-height:1.4em;font-weight:800;text-align:center}.sbtn.gold{background:#ffd54f;color:#3b2410;box-shadow:0 3px 0 #b28704;font-size:15px;margin-top:6px}
 .nkp{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.nkp p{margin:0}.nkp .nick{order:0;flex:none;flex-basis:auto}.nkp .sbtn{min-height:48px;padding:0 1.2em}
 .nmsg{background:#ffebee;color:#b71c1c;font-weight:800;border-radius:9px;padding:.4em .7em;margin:.3em 0!important}
 .npick{display:flex;align-items:center;gap:10px;margin-top:6px}
@@ -298,6 +301,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .evB button{border:0;border-radius:12px;background:#fffaf0;color:#3b2410;font-weight:900;font-size:clamp(15px,4.2vh,22px);line-height:1.25;padding:.4em .5em;min-height:48px;box-shadow:0 3px 0 #9e8f6a;word-break:keep-all}
 .evB button:only-child{grid-column:1/-1;justify-self:center;min-width:60%}
 .evB button small{display:block;font-size:max(12px,.68em);font-weight:600;color:#6d5c3d}
+.evB button.wide{grid-column:1/-1;background:#ffd54f}
 .evB button.gray{background:#546e7a;color:#fff;box-shadow:0 3px 0 #37474f}
 .evB button.red{background:#c62828;color:#fff;box-shadow:0 3px 0 #8e0000}
 .evB button:disabled{opacity:.5}
@@ -520,8 +524,9 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 /* ---------- 기록실 ---------- */
 #modal h2 small{display:block;font-size:.62em;font-weight:700;margin-top:.35em;line-height:1.4}
 #mTot{display:flex;flex-direction:column;gap:inherit}
-#mHall{position:relative;min-height:44px;border-radius:14px;border:2px solid #ffd54f;background:linear-gradient(#6b3d16,#40220c);color:#ffe9a8;font:inherit;font-weight:900;font-size:17px;padding:0 1em;cursor:pointer}
-#mHall small{font-weight:600;font-size:13px;color:#f0dcb4;margin-left:.6em}
+.mRb{display:flex;gap:8px}.mRb button{flex:1 1 0;min-width:0;line-height:1.2}
+#mHall,#mVault{position:relative;min-height:44px;border-radius:14px;border:2px solid #ffd54f;background:linear-gradient(#6b3d16,#40220c);color:#ffe9a8;font:inherit;font-weight:900;font-size:17px;padding:0 1em;cursor:pointer}
+#mHall small,#mVault small{display:block;font-weight:600;font-size:13px;color:#f0dcb4;word-break:keep-all}
 #mHall i{position:absolute;right:-4px;top:-8px;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#d32f2f;color:#fff;font-style:normal;font-size:13px;padding:0 5px;box-sizing:border-box}
 #hall{position:fixed;inset:0;z-index:35;display:flex;flex-direction:column;color:#fff3d6;background:radial-gradient(120% 70% at 50% -10%,#7a4a22,#3a2110 60%,#22130a);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #hall[hidden]{display:none}
@@ -593,7 +598,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
     </div>
     <div class="mBot"><div id="mStake"></div><button id="mTurn" class="sub" hidden>세로로 보기</button></div>
   </div>
-  <div class="mR"><button id="mHall" type="button">🏆 기록실</button><div id="mTot"></div></div>
+  <div class="mR"><div class="mRb"><button id="mHall" type="button">🏆 기록실</button><button id="mVault" type="button">🔐 금고</button></div><div id="mTot"></div></div>
   <div id="mBy">made by 비타민밴드 찰스!</div>
 </div>
 
