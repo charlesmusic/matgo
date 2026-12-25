@@ -251,14 +251,14 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .vb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:.3em 0 .6em}.vb div{background:#f1e8d4;border-radius:12px;padding:.5em;text-align:center;font-weight:700}.vb .in{background:#4a2a10;color:#ffe9a8}.vb b{display:block;font-size:1.45em;line-height:1.3}
 .vg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vg .sbtn{min-height:50px;font-size:clamp(15px,3.2vh,19px);padding:.3em .4em;word-break:keep-all}.vg .out{background:#8d5a12;box-shadow:0 3px 0 #5c3908}.vg .sbtn:disabled{background:#a9a9a0;box-shadow:none;cursor:not-allowed}
 .vw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px 16px;align-items:center}.vw .ntip{font-size:13px;line-height:1.35;text-align:center;word-break:keep-all}
-/* 금고 그림 (js/vault.js): 닫힌 그림에서 오려 낸 문이 오른쪽 경첩을 따라 열리고, 다 열리면 밑에 있던 열린 그림이 드러난다 */
-.vs{position:relative;aspect-ratio:3/2;max-width:480px;margin:0 auto;border-radius:12px;overflow:hidden;container-type:inline-size;box-shadow:inset 0 0 0 2px #3a1c08}.vs img{position:absolute;display:block;height:auto}
+/* 금고 그림 (js/vault.js): 닫힌 그림에서 오려 낸 문이 오른쪽 경첩을 따라 돌고, 다 열리면(.on) 밑에 있던 열린 그림이 드러난다 */
+.vs{cursor:pointer;position:relative;aspect-ratio:3/2;max-width:480px;margin:0 auto;border-radius:12px;overflow:hidden;container-type:inline-size;box-shadow:inset 0 0 0 2px #3a1c08}.vs img{position:absolute;display:block;height:auto}
 .vs .bgi{inset:0;width:100%;height:100%}.stuff,.vfx{position:absolute;inset:0;pointer-events:none}.stuff .pop{filter:brightness(.88) drop-shadow(0 1px 1px #000a)}
 .vwall,.vdoor{position:absolute;background:url(img/vault-closed.webp) no-repeat;pointer-events:none}
-.vwall{left:73.33%;top:0;width:26.67%;height:100%;background-size:375% 100%;background-position:100% 0;opacity:0;animation:vWall 1.55s both}@keyframes vWall{0%,88%{opacity:1}100%{opacity:0}}
-.vdoor{left:38.33%;top:11.875%;width:35%;height:60%;background-size:285.714% 166.667%;background-position:58.97% 29.69%;transform-origin:100% 50%;visibility:hidden;animation:vOpen 1.5s both}
-@keyframes vOpen{0%,50%{visibility:visible;transform:perspective(700px) rotateY(0);animation-timing-function:cubic-bezier(.5,0,.8,.6)}94%{visibility:visible;transform:perspective(700px) rotateY(88deg)}100%{visibility:hidden;transform:perspective(700px) rotateY(90deg)}}
-.vdoor i{position:absolute;left:35.48%;top:31.25%;width:26.19%;aspect-ratio:1;border-radius:50%;background:url(img/vault-closed.webp) no-repeat;background-size:1090.909% 727.273%;background-position:55.93% 35.7%;animation:vDial .75s ease-in-out both}@keyframes vDial{45%{transform:rotate(210deg)}100%{transform:rotate(-120deg)}}
+.vwall{left:73.33%;top:0;width:26.67%;height:100%;background-size:375% 100%;background-position:100% 0;transition:opacity .08s}.vs.on .vwall{opacity:0;transition:opacity .12s .78s}
+.vdoor{left:38.33%;top:11.875%;width:35%;height:60%;background-size:285.714% 166.667%;background-position:58.97% 29.69%;transform-origin:100% 50%;transform:perspective(700px) rotateY(0);transition:transform .5s cubic-bezier(.3,.6,.6,1)}
+.vs.on .vdoor{transform:perspective(700px) rotateY(88deg);visibility:hidden;transition:transform .5s cubic-bezier(.5,0,.8,.6) .35s,visibility 0s .85s}
+.vdoor i{position:absolute;left:35.48%;top:31.25%;width:26.19%;aspect-ratio:1;border-radius:50%;background:url(img/vault-closed.webp) no-repeat;background-size:1090.909% 727.273%;background-position:55.93% 35.7%;transition:transform .5s}.vs.on .vdoor i{transform:rotate(210deg);transition:transform .35s ease-in-out}
 .vpig{position:absolute;inset:0;pointer-events:none}.vpig img{bottom:2.5%;transform-origin:50% 100%;visibility:hidden;filter:drop-shadow(0 3px 3px #0007)}
 .vpig .hi{left:2%;width:27.7%;animation:vBob 2.6s ease-in-out infinite}.vpig .joy{left:1%;width:30.3%}.vpig .sad{left:5%;width:23.7%}
 .vpig:not(.joy):not(.sad) .hi,.vpig.joy .joy,.vpig.sad .sad{visibility:visible}
@@ -274,7 +274,7 @@ table.res tr.eq td{font-weight:900;font-size:1.1em;border-bottom:0;color:#e65100
 .moth{position:absolute;left:0;top:0;width:8%;height:7%;animation:vMoth 7s ease-in-out infinite}.moth img{width:100%;animation:vFlap .2s linear infinite}@keyframes vFlap{50%{transform:scaleX(.45)}}
 @keyframes vMoth{0%,100%{transform:translate(590%,790%) rotate(12deg)}25%{transform:translate(680%,660%) rotate(-10deg)}50%{transform:translate(600%,250%) rotate(16deg)}75%{transform:translate(740%,290%) rotate(-12deg)}}
 @media (orientation:portrait){.vw{grid-template-columns:minmax(0,1fr)}}
-@media (prefers-reduced-motion:reduce){.vs *{animation:none!important}.moth{transform:translate(640%,760%)}}
+@media (prefers-reduced-motion:reduce){.vs *{animation:none!important;transition:none!important}.moth{transform:translate(640%,760%)}}
 .vm{margin:.6em 0 0;min-height:1.4em;font-weight:800;text-align:center}.sbtn.gold{background:#ffd54f;color:#3b2410;box-shadow:0 3px 0 #b28704;font-size:15px;margin-top:6px}
 .nkp{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.nkp p{margin:0}.nkp .nick{order:0;flex:none;flex-basis:auto}.nkp .sbtn{min-height:48px;padding:0 1.2em}
 .nmsg{background:#ffebee;color:#b71c1c;font-weight:800;border-radius:9px;padding:.4em .7em;margin:.3em 0!important}

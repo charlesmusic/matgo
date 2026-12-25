@@ -411,7 +411,7 @@ function openVault(){
 <div class="vg">${b(1,u+' 넣기',!i)}${b(-1,u+' 꺼내기',!o)}${i>1?b(i,m.fmt(i*m.VUNIT)+' 한꺼번에 넣기'):'<i></i>'}${o>1?b(-o,m.fmt(o*m.VUNIT)+' 모두 꺼내기'):'<i></i>'}</div>
 <p class="vm" role="status">${msg||(i?'':`내 돈이 ${m.fmt(m.VMIN)} 이상이면 넣을 수 있어요.`)}</p>`;
   };
-  draw();VaultArt.open();
+  draw();VaultArt.open($('#sheet .vs'));
   $('#sheet .vt').onclick=e=>{
     const b=e.target.closest('button[data-n]'),n=b&&+b.dataset.n;if(!n)return;
     const ok=m.moveVault(n);draw(ok?`${m.fmt(Math.abs(n)*m.VUNIT)}을 ${n>0?'금고에 넣었어요':'금고에서 꺼냈어요'} ✓`:'');
