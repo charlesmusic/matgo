@@ -15,6 +15,7 @@
  *          G = Engine.flipNeeds(S,T) → [a,b] | null ; Engine.takeFlip(S,T,pick)
  *          R = Engine.finishTurn(S,T)          // {take, stolen, specials, threePpeok}
  *   Engine.goStopScore(S,p) → 점수(고/스톱 가능) | 0 ; Engine.declareGo(S,p)
+ *   이벤트 판의 퀘스트는 quest.js (S.quest, S.did)
  *   Engine.settle(S, w, {kind, month, floor, nag, gukjin:'auto'|'pi'|'yeol'})
  *   Engine.gukjinChoice(S, w, opts) → null | {holder, pi:result, yeol:result, best}
  */

@@ -216,6 +216,12 @@ const askBomb=m=>ask(`<h2>💣 폭탄</h2><p>${MONTH[m].n}(${m}월) 3장을 한�
 const askShake=m=>ask(`<h2>👋 흔들기</h2><p>${MONTH[m].n}(${m}월) 패가 3장 있어요. 흔들면 이겼을 때 점수가 2배가 됩니다.</p>`,[{t:'흔들기',v:true,cls:'red'},{t:'그냥 내기',v:false,cls:'gray'}]);
 const askPick=(src,opts)=>ask(`<h2>어느 패를 가져갈까요?</h2><p>${cardHTML(src)} 와 짝이 되는 패를 고르세요</p>`,opts.map(o=>({t:cardHTML(o),v:o,cls:'cardbtn'})));
 const won=n=>Money.fmt(n*ctx().stake);
+/* 이벤트 판의 고·스톱: 지금 스톱하면 퀘스트 보상을 받는지 */
+function questLine(S,p){
+  const q=Quest.of(S);if(!q)return '';
+  const ok=Quest.done(S,p),r=Quest.reward(q);
+  return `<p class="gsl">퀘스트 ${q.name} ${ok?`<b>달성! ${r}</b>`:Quest.blocked(S,p)?'이제 못 채워요':q.go?`→ 고 하고 이기면 <b>${r}</b>`:`${Quest.count(S,p)}/${q.goal} → 채우고 이기면 <b>${r}</b>`}</p>`;
+}
 function askGo(sc,goN){
   const {S,names,nag,mode}=ctx(),p=S.turn,o=1-p,N=names();
   const nx=goN+1,opp=calc(S.cap[o]).total;
@@ -226,7 +232,7 @@ function askGo(sc,goN){
   const warn=opp>=5?`상대가 벌써 ${opp}점! 고 했다가 상대가 나면 <b>고박</b> — 내가 ×2로 물어요.`:`고 했다가 상대가 먼저 나면 <b>고박</b> — 상대 점수 ×2를 내가 물어요.`;
   return ask(`<h2>${sc}점! 고? 스톱?</h2>
 <div class="gs"><div>지금 내 점수<b>${sc}점</b>${S.go[p]?`<small>${S.go[p]}고 중</small>`:'<small>&nbsp;</small>'}</div><div>스톱하면<b>${stop!=null?stop:sc}점</b><small>${capped?'+'+Money.fmt(lim)+(allin?' 올인!':' 한도'):'+'+won(fs)}</small></div><div class="opp">${N[o]} 점수<b>${opp}점</b><small>남은 패 ${left}장</small></div></div>
-<p class="gsl">고 하면 → ${add}</p><div class="warn${opp>=5?' hi':''}">⚠ ${warn}</div>`,
+${questLine(S,p)}<p class="gsl">고 하면 → ${add}</p><div class="warn${opp>=5?' hi':''}">⚠ ${warn}</div>`,
     [{t:`고! (${nx}고)`,v:true,cls:'red'},{t:'스톱',v:false}]);
 }
 /* 네트워크: 끊긴 사이 컴퓨터가 대신 골랐으면 열려 있던 질문을 닫는다 */
@@ -246,6 +252,10 @@ function countUp(el,to){
 }
 /* 이번 판에서 받은 상패 */
 function newsHTML(){const f=TEST?[]:Hall.news();return f.length?` <div class="nb">🏅 새 상패 ${f.length>1?f.length+'개':`‘${f[0]}’`}</div>`:''}
+function questNote(res){
+  const r=res.quest,q=Quest.of({quest:r});if(!q)return '';
+  return r.ok?` <div class="nb">🎯 퀘스트 달성! ${Quest.reward(q)}</div>`:`<div class="tot">퀘스트 실패 · ${q.name} ${r.n}/${q.goal}</div>`;
+}
 function showResult(res,N,pay,mode){
   N=fixN(N);
   const {w}=res,lose=w===1,who=N[1],ch=curChar();
@@ -258,7 +268,7 @@ function showResult(res,N,pay,mode){
     `<tr class="eq"><td>${res.mul.length?`${res.base} ${mulX} =`:'최종'}</td><td>${res.fin}점</td></tr></table>`;
   const L=ch[lose?(pay.bust?'youbroke':'win'):(pay.bust?'broke':'lose')];
   const face=`<div class="rsC"><p>${L[0]}</p><img src="${ch.img}" alt="${ch.n}"></div>`;
-  const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.bust?'<div class="ai">올인</div>':pay.capped?`<div class="ai lim">판 한도 ${Money.fmt(pay.pay)}</div>`:''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}${newsHTML()}</div>`+
+  const html=`<div class="rs${face?' ch':''}">${face}<div class="rsL"><h2>${title}</h2><div class="big m${lose?' lose':''}" data-sign="${sign}" data-won="1">${sign}${Money.fmt(pay.pay)}</div><div class="won${lose?' lose':''}">${res.fin}점 × ${Money.fmt(pay.stake)}</div>${pay.bust?'<div class="ai">올인</div>':pay.capped?`<div class="ai lim">판 한도 ${Money.fmt(pay.pay)}</div>`:''}${isBest?' <div class="nb">🏆 최고 점수!</div>':''}${questNote(res)}${newsHTML()}</div>`+
     `<div class="rsR">${tbl}<div class="tot">남은 돈 · ${N[0]} <b>${Money.fmt(Money.get(mode,0))}</b><br>${N[1]} <b>${Money.fmt(Money.get(mode,1))}</b>${mode===2?`<br>${N[1]}님과 내 전적 <b>${Net.versus()}</b>`:''}${pay.repay?`<br>빚 갚음 <b>-${Money.fmt(pay.repay)}</b> · ${Money.debt()?'남은 빚 '+Money.fmt(Money.debt()):'다 갚았어요! 🎉'}`:''}</div>${!TEST&&!Game.leaving()&&!(pay.bust&&lose)&&(Money.canIn()||Money.canOut())?'<button type="button" class="sbtn gold" data-vault>🔐 금고</button>':''}</div></div>`;
   const next=!pay.bust||(mode===2&&!lose)?'다음 판':!lose?`${ch.n} 어쩌나…`:'이제 어쩌지…';
   const pr=ask(html,!TEST&&Game.leaving()?[{t:'로비로',v:0}]:[{t:next,v:1,cls:pay.bust&&lose?'red':''},{t:'메뉴',v:0,cls:'gray'}],false,'wide');
@@ -545,6 +555,7 @@ const RULES=()=>`<h2>맞고 규칙</h2><div class="rules"><p>한게임 신맞고
 <h3>특수</h3><ul><li><b>쪽</b>: 낸 패가 짝이 없었는데 뒤집은 패와 맞음 → 상대 피 1장</li><li><b>뻑</b>: 낸 패와 뒤집은 패가 같은 달 바닥 패에 겹침 → 3장이 바닥에 남고, 나중에 가져가는 사람이 피 1장 (<b>뻑 먹기</b>). 내가 싼 뻑을 내가 먹으면 <b>자뻑</b>(피 2장). 단, <b>마지막 턴</b>에 먹은 뻑은 피를 뺏지 않습니다.</li><li><b>쓰리뻑</b>: 한 판에 뻑을 3번 싸면 바로 10점으로 승리 (흔들기·폭탄·나가리 배수는 적용, 피박·광박은 없음)</li><li>첫뻑·첫따닥·연뻑 추가 점수는 없습니다.</li><li><b>따닥</b>: 바닥 2장 + 낸 패 + 뒤집은 패가 모두 같은 달 → 4장 + 피 1장</li><li><b>싹쓸이</b>: 바닥을 다 비움 → 피 1장</li><li><b>흔들기</b>: 같은 달 3장 보유 시 ×2 · <b>폭탄</b>: 3장 보유 + 바닥 1장 → 한꺼번에 가져오고 ×2 + 피 1장</li><li><b>총통</b>: 처음 받은 패에 같은 달 4장 → 바로 10점 승리. 조커를 내고 가져온 패로 4장이 되어도 총통입니다.</li><li><b>바닥 총통</b>: 처음 바닥에 같은 달 4장이 깔리면 선이 10점으로 승리합니다.</li></ul>
 <h3>조커(보너스패)</h3><ul><li>설정에서 없음 / 2장(쌍피 2) / 3장(쌍피 2 + 쓰리피 1)을 고릅니다. 바꾼 규칙은 다음 판부터 적용돼요.</li><li>손에 든 조커를 내면 바로 내 피로 가져오고, 더미에서 한 장을 손으로 가져와 <b>한 번 더</b> 칩니다.</li><li>더미를 뒤집다 조커가 나오면 한 장 더 뒤집습니다. 싸지 않았으면 조커는 뒤집은 사람이 가져가고, <b>쌌으면 조커도 같이 싸여</b> 바닥에 남습니다. 나중에 그 뻑을 먹는 사람이 조커까지 가져가고, 조커 피도 그때 뺏습니다.</li><li>처음 바닥에 깔린 조커는 선이 가져갑니다.</li><li><b>조커 피 뺏기</b>(기본 켬): 조커를 가져갈 때마다 상대 피 1장을 뺏습니다. 처음 바닥 조커는 상대에게 피가 생기면 그때 뺏습니다. 설정에서 끄면 오리지널 규칙(뺏지 않음)입니다.${Settings.get('jokerSteal')?'':' <i>(지금: 꺼짐)</i>'}</li><li>피를 뺏길 때는 낱장 피부터 나가고, 없으면 쌍피·조커 순서로 나갑니다.</li></ul>
 <h3>배수</h3><ul><li>피박(피로 났는데 상대 피 1~7장, 0장은 면제) ×2, 광박(광으로 났는데 상대 광 0장) ×2, 멍따(열끗 7장 이상) ×2, 고박(상대가 고 했다가 짐) ×2</li><li>나가리(아무도 못 남)가 되면 다음 판 ×2</li></ul>
+<h3>이벤트 판</h3><ul><li>열 판에 두 판꼴로 <b>이벤트 판</b>이 나오고, 퀘스트가 하나 걸립니다. 두 사람이 같은 퀘스트를 노려요.</li><li>퀘스트를 채우고 <b>이기면</b> 점수를 더 받습니다. 채웠어도 지면 보상은 없고, 판 한도는 그대로예요.</li><li>${Object.values(Quest.LIST).map(q=>`${q.name} ${Quest.reward(q)}`).join(' · ')}</li></ul>
 <h3>판돈</h3><ul><li>1점당 1만원 또는 10만원을 메뉴나 설정에서 고릅니다. 바꾸면 다음 판부터 적용돼요.</li><li>나와 상대 모두 1,000만원으로 시작합니다. 내 돈은 1인용과 2인용에서 함께 씁니다. 진 쪽은 가진 돈까지만 냅니다(<b>올인</b>).</li><li><b>판 한도</b>: 이긴 쪽도 자기가 가진 돈보다 많이 딸 수 없습니다. 한 판에 오가는 돈은 둘 중 적은 쪽이 가진 돈까지예요. 예) 상대가 10만원뿐이면 상대가 이겨도 10만원만 가져갑니다.</li><li>내 돈이 0원이 되면 게임을 할 수 없어요. <b>싹싹 빌기</b>(5초 연타, 200만~600만원), <b>마지막 한 장</b>(100만~1,000만원), <b>꿔 쓰기</b>(1,000만원) 중 하나로 돈을 마련합니다. 이 <b>충전</b>은 셋을 합쳐 <b>하루 7번</b>까지이고, 밤 12시가 지나면 다시 7번이 됩니다.</li><li><b>금고</b>: 내 돈이 2,000만원 이상이면 1,000만원 단위로 금고에 넣을 수 있고, 꺼내는 것은 언제든지 할 수 있어요. 넣을 때는 수수료가 없고, <b>꺼낼 때 10%</b>를 뗍니다(1,000만원을 꺼내면 900만원을 받아요). 메인 화면이나 판이 끝난 화면에서 엽니다. 금고에 넣은 돈은 판에서 져도 잃지 않고, 판 한도에도 들어가지 않아요. 파산하면 금고에서 꺼내 이어 칠 수 있고, 이때는 충전 횟수를 쓰지 않습니다.</li><li>닉네임은 처음 정할 때 무료이고, 바꿀 때마다 <b>700만원</b>이 듭니다.</li><li>꿔 쓰면 빚이 1,500만원이고, 이길 때마다 딴 돈의 30%로 갚습니다. 다 갚기 전에는 또 꿀 수 없어요.</li><li>상대가 파산하면 아끼는 물건을 받거나(<b>전리품</b>) 벌칙을 시킵니다. 그러면 상대는 1,000만원을 새로 들고 옵니다. 캐릭터 모두의 물건을 모두 모아 보세요.</li><li><b>나가기</b>: 패가 깔린 뒤에 나가면 컴퓨터가 그 판을 끝까지 치고 로비로 갑니다. 앱을 끄거나 새로고침해서 빠져나가면, 다시 열었을 때 돌아가서 마저 치거나 벌금 600만원을 내야 합니다. 벌금 중 500만원은 상대가 받습니다. 1인용과 2인용 모두 같아요.</li><li>게임 안에서만 쓰는 가짜 돈입니다.</li></ul></div>`;
 
 function init(){
