@@ -152,13 +152,14 @@ function deal(o={}){
   const S={hands,floor,pile:deck,cap:[[],[]],total,rules,starter,
     go:[0,0],goScore:[0,0],mult:[1,1],shook:[[],[]],turn:starter,
     ppeok:new Map(),ppeokN:[0,0],debt:[0,0],
-    held:[],stuck:{},flipped:null,last:null,over:false,dId:900,lastView:-1,floorJokers:fb,chong:null};
+    held:[],stuck:{},did:[{},{}],quest:null,flipped:null,last:null,over:false,dId:900,lastView:-1,floorJokers:fb,chong:null};
   if(fb.length){S.cap[starter].push(...fb);if(rules.jokerSteal)S.debt[starter]+=fb.length}
   // 총통: 선 손패 → 바닥(선 승) → 후 손패
   let m;
   if((m=fourOf(hands[starter])))S.chong={p:starter,m,from:'hand'};
   else if((m=fourOf(floor)))S.chong={p:starter,m,from:'floor'};
   else if((m=fourOf(hands[1-starter])))S.chong={p:1-starter,m,from:'hand'};
+  if(!S.chong)S.quest=o.quest!==undefined?o.quest:Quest.roll(o.artSeed);   // 이벤트 판 (quest.js)
   return S;
 }
 
@@ -271,6 +272,7 @@ function finishTurn(S,T){
   S.cap[p].push(...take);
   if(take.length&&!S.floor.length&&S.pile.length){T.stealN++;sp(T,'싹쓸이')}
   const stolen=T.stealN||S.debt[p]?stealWithDebt(S,p,T.stealN):[];
+  if(S.did)for(const s of T.specials)S.did[p][s.kind]=(S.did[p][s.kind]||0)+1;
   S.flipped=null;S.last=null;
   return {take,stolen,specials:T.specials,threePpeok:S.ppeokN[p]>=3};
 }
@@ -301,6 +303,13 @@ function settleWith(S,w,o,asPi){
     if(r.yN>=7){mul.push(['멍따 (열끗 7장 이상)',2]);flags.meong=true}
     if(S.go[l]>0)mul.push(['고박 (상대가 고 했다가 짐)',2]);
     flags.score=r.total;
+  }
+  const Q=Quest.of(S);
+  if(Q){
+    const gkPi=kind==='normal'&&h===w&&asPi,ok=Quest.done(S,w,gkPi);
+    flags.quest={...S.quest,ok,n:Quest.count(S,w,gkPi)};
+    if(ok&&Q.add){rows.push([`퀘스트: ${Q.name}`,Q.add]);base+=Q.add}
+    if(ok&&Q.x)mul.push([`퀘스트: ${Q.name}`,Q.x]);
   }
   const nag=o.nag|0;
   if(nag)mul.push([`나가리 ${nag}판 누적`,2**nag]);

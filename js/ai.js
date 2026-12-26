@@ -22,7 +22,7 @@ const E=Engine,{SETS,maxPi,calc}=E;
 const LV=l=>l||(E.Settings&&E.Settings.get('aiLevel'))||'normal';
 // 조정값 (테스트에서 AI.CFG 로 바꿔 볼 수 있다)
 const CFG={easyRand:.8,easyMiss:.4,easyGo:.1,
-  goP:.93,goMinLeft:3,exclW:.1,finW:.002,jokerV:.025,stealV:.4,
+  goP:.93,goMinLeft:3,exclW:.1,finW:.002,jokerV:.025,questV:.08,stealV:.4,
   // 학습된 로지스틱 평가 가중치 (test/train_eval.js, normal 대 normal 15000판): 조커 있음 / 조커 없음
   W3:[-0.9946,0.1577,0.0276,0.1996,0.07,-0.013,1.3771,-0.1204,0.0556,0.2674,0.3014,0.1434,0.1203,0.0019,0.0213,-0.0121,0.1945,0.4836,-0.1754,-0.1306,-0.0488,-0.6445,-0.3174,-0.1255,-1.0849,0.109,-0.1188,-0.0705,-0.2363,-0.0781,-0.144,0.0481,-0.0446,0.0419,-0.0093,-0.3047,0.1867,0.3155,-1.8544,0.3695,1.5961,-0.31,-1.1459,-0.1481],
   W0:[-1.0837,0.1578,0.0957,0.3766,0.256,0.1252,1.3301,-0.0614,0.1132,0.395,0.4057,0.1716,0.1578,0.0274,0.0752,0.0035,0.4487,0.693,-0.5244,-0.0889,-0.1557,-1.1222,-0.5658,-0.1819,-1.1235,0.151,-0.179,-0.2515,-0.4602,-0.1805,-0.3498,-0.083,-0.1963,-0.0374,-0.2591,-0.4864,0.6851,0.251,-1.5411,0.4821,3.5133,-2.8258,0.2292,-0.1058],
@@ -37,6 +37,7 @@ function val(S,c,p){
   if(c.t==='g')v+=mine.filter(x=>x.t==='g').length*1.5+(opp.filter(x=>x.t==='g').length>=2?2.5:0);
   if(c.s==='godori')v+=2+mine.filter(x=>x.s==='godori').length*2+(opp.filter(x=>x.s==='godori').length>=2?3:0);
   if(SETS.includes(c.s))v+=1.2+mine.filter(x=>x.s===c.s).length*1.5+(opp.filter(x=>x.s===c.s).length>=2?3:0);
+  const Q=Quest.of(S);if(Q&&Q.f&&Q.f(c)&&!Quest.blocked(S,p))v+=1.5;   // 이벤트 판: 퀘스트에 드는 패
   if(c.t==='p'){const n=maxPi(mine);if(n>=7)v+=1;if(maxPi(opp)>=8)v+=.6}
   return v;
 }
@@ -96,7 +97,7 @@ function cloneS(S){
   return {hands:[S.hands[0].slice(),S.hands[1].slice()],floor:S.floor.slice(),pile:[],cap:[S.cap[0].slice(),S.cap[1].slice()],
     total:S.total,rules:S.rules,starter:S.starter,go:S.go.slice(),goScore:S.goScore.slice(),mult:S.mult.slice(),
     shook:[S.shook[0].slice(),S.shook[1].slice()],turn:S.turn,ppeok:new Map(S.ppeok),ppeokN:S.ppeokN.slice(),debt:S.debt.slice(),
-    held:(S.held||[]).slice(),stuck:{...S.stuck},
+    held:(S.held||[]).slice(),stuck:{...S.stuck},quest:S.quest,did:(S.did||[{},{}]).map(d=>({...d})),
     flipped:null,last:null,over:false,dId:S.dId,lastView:-1,floorJokers:[],chong:null};
 }
 /* 한 턴을 끝까지 진행 (game.js play() 와 같은 순서). 끝났으면 {w,kind,month}, 아니면 null */
@@ -220,6 +221,12 @@ function winProb(X,p,unk,w){
   return 1/(1+Math.exp(-z));
 }
 
+/* 이벤트 판: 퀘스트에 가까워진 만큼 조금 더, 상대가 가까워진 만큼 덜 */
+function questGain(S,X,p){
+  const Q=Quest.of(S);if(!Q)return 0;
+  const step=q=>Quest.blocked(X,q)?0:(Math.min(Q.goal,Quest.count(X,q))-Math.min(Q.goal,Quest.count(S,q)))/Q.goal;
+  return CFG.questV*(step(p)-step(1-p));
+}
 function chooseHard(S,p){
   const hand=S.hands[p];
   if(hand.length<=1)return hand[0];
@@ -245,7 +252,7 @@ function chooseHard(S,p){
       let v;
       const res=simTurn(X,p,c);
       if(res)v=res.w===p?1+CFG.finW*E.settle(X,res.w,{kind:res.kind,month:res.month}).fin:0;
-      else v=winProb(X,p,unkFrom(U,pc,X,p),w)+(c.bonus?CFG.jokerV:0);
+      else v=winProb(X,p,unkFrom(U,pc,X,p),w)+(c.bonus?CFG.jokerV:0)+questGain(S,X,p);
       sum+=tw[i]*v;
     }
     if(sum>bs){bs=sum;best=c}
