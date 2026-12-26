@@ -51,7 +51,7 @@ function chooseNormal(S,p){
       const F=S.floor.filter(x=>x.m===c.m),same=hand.filter(x=>x.m===c.m).length;
       if(same===3&&F.length===1)s=20;
       else if(F.length===0){s=-val(S,c,1-p)*.6;if(same>1)s+=1.5;const seen=S.cap[0].concat(S.cap[1]).filter(x=>x.m===c.m).length;if(seen>=2)s+=1.5}
-      else if(F.length===3)s=val(S,c,p)+F.concat((S.stuck||{})[c.m]||[]).reduce((a,x)=>a+val(S,x,p),0)+4;
+      else if(F.length===3)s=val(S,c,p)+F.concat((S.stuck||{})[c.m]||[]).reduce((a,x)=>a+val(S,x,p),0)+(S.ppeok.get(c.m)===p?5.2:4);
       else s=val(S,c,p)+Math.max(...F.map(x=>val(S,x,p)))+1;
     }
     s+=Math.random()*.4;
@@ -190,10 +190,11 @@ function evalParts(X,p,unk){
   for(let m=1;m<=12;m++){
     const F=fl[m];if(!F.length)continue;
     const ph=unk.ph[m],pf=unk.pf[m];
-    const J=(X.stuck[m]||[]).map(c=>c.id),sv=F.length===3?CFG.stealV*(1+(X.rules.jokerSteal?J.length:0)):0;   // 함께 싸인 조커
-    const gainO=marg(B,A,bestOf(B,A,F).concat(J))+sv;
+    const J=(X.stuck[m]||[]).map(c=>c.id);   // 함께 싸인 조커
+    const sv=q=>F.length===3?CFG.stealV*((X.ppeok.get(m)===q?2:1)+(X.rules.jokerSteal?J.length:0)):0;   // q 가 먹을 때 뺏는 피 (자뻑은 2장)
+    const gainO=marg(B,A,bestOf(B,A,F).concat(J))+sv(o);
     T.push([gainO,ph]);flipT+=pf*gainO;
-    if(mine[m])M.push([marg(A,B,bestOf(A,B,F).concat(J))+sv,Math.min(1,ph+pf)]);
+    if(mine[m])M.push([marg(A,B,bestOf(A,B,F).concat(J))+sv(p),Math.min(1,ph+pf)]);
   }
   // 상대(그리고 나)는 한 번에 하나만 먹는다 → 기대 최대값
   T.sort((x,y)=>y[0]-x[0]);let thr=0,rest=1;for(const [g,q] of T){thr+=g*q*rest;rest*=1-q}
