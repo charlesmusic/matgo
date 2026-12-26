@@ -229,7 +229,7 @@ function takePile3(S,T,m){
   const mk=S.ppeok.get(m);
   if(mk!==undefined){
     const last=isLastTurn(S,T.p);
-    if(!last)T.stealN++;
+    if(!last)T.stealN+=mk===T.p?2:1;   // 자뻑은 피 2장
     sp(T,mk===T.p?'자뻑':'뻑먹기',{month:m,noSteal:last});
   }else{T.stealN++;sp(T,'싹쓸어오기',{month:m})}
 }
