@@ -2,6 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>찰스 피아노</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-apple.png"><meta name="theme-color" content="#352923">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="찰스 피아노">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Myeongjo:wght@800&display=swap">
@@ -45,7 +46,7 @@ canvas{display:block;width:100%;touch-action:none;-webkit-touch-callout:none;use
 <div id="board">
  <div class="wrap">
   <div class="top"><div id="midiState" role="status"><i></i><span>건반이 연결되지 않았어요</span></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="connect">MIDI 건반 연결</button><button id="openSet">설정</button></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="connect">MIDI 건반 연결</button><button id="install" hidden>앱으로 설치</button><button id="openSet">설정</button></div></div>
   <div class="mid"><div><h1>찰스 피아노</h1>
    <p>건반을 직접 누르면서 배우는 피아노 기초 레슨과 연습 게임이에요. 틀린 자리는 앱이 찾아서 그 마디만 다시 시켜 줍니다.</p>
    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="main" id="cont">시작하기</button><a id="openApp" hidden>MIDIWeb 앱으로 열기</a><button id="left">왼손·낮은음자리 집중 연습</button></div></div>
@@ -538,8 +539,12 @@ function home(){const ds=S.days,today=Math.floor((ds[day()]||0)/60),done=Object.
  $('gameList').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div><h3>${g.t}</h3><p>${g.d}</p><div class="row"><select id="lv-${k}" aria-label="${g.t} 단계">${g.lv.map((l,i)=>`<option value="${i}">${l[0]}</option>`).join('')}</select><button data-g="${k}">시작</button></div><small>${g.lv.map((l,i)=>S.best[bk(k,i)]?`${l[0]}: 최고 ${S.best[bk(k,i)]}`:'').filter(Boolean).join(' / ')||'아직 기록이 없어요'}</small></div>`).join('')}
 $('unitList').onclick=$('hanonList').onclick=e=>{const b=e.target.closest('[data-id]');if(b){steps=[];openLesson(b.dataset.id)}};$('gameList').onclick=e=>{const k=e.target.dataset.g;if(k)steps=[];if(k)openGame(k,+$('lv-'+k).value)};
 $('connect').onclick=connect;
+/* 앱 설치와 오프라인 */
+let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('install').hidden=false});addEventListener('appinstalled',()=>{$('install').hidden=true});
+$('install').onclick=async()=>{if(!inst)return;const e=inst;inst=null;$('install').hidden=true;await e.prompt()};
+if(location.protocol=='https:'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* 아이패드·아이폰 사파리: MIDI가 되는 앱으로 넘기기 */
-const appURL='midiweb://open-url?url='+encodeURIComponent(location.origin+location.pathname);$('openApp').href=appURL;
+const appURL='midiweb://open-url?url='+encodeURIComponent(location.origin+location.pathname)+'&fullscreen=1';$('openApp').href=appURL;
 const needApp=()=>{const n=!navigator.requestMIDIAccess&&navigator.maxTouchPoints>1&&/Mac|iPad|iPhone/.test(navigator.userAgent)&&location.protocol=='https:';$('openApp').hidden=!n;return n};needApp();addEventListener('load',()=>{needApp();setTimeout(needApp,1500)});$('openSet').onclick=()=>{const s=S.set;$('sSound').checked=s.sound;$('sVol').value=s.vol;$('sName').value=s.name;$('sFing').checked=s.fing;$('sLat').value=s.lat;$('sLatO').textContent=s.lat+'ms';$('sGoal').value=s.goal;$('reset').textContent='연습 기록 지우기';$('setD').showModal()};
 $('setD').oninput=()=>{Object.assign(S.set,{sound:$('sSound').checked,vol:+$('sVol').value,name:$('sName').value,fing:$('sFing').checked,lat:+$('sLat').value,goal:+$('sGoal').value,input:$('sIn').value});$('sLatO').textContent=S.set.lat+'ms';setVol();bind();save()};
 $('setClose').onclick=()=>{$('setD').close();home()};$('reset').onclick=e=>{if(e.target.textContent!='정말 지울까요?'){e.target.textContent='정말 지울까요?';return}S.stars={};S.best={};S.notes={};S.days={};save();$('setD').close();home()};
