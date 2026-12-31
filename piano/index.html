@@ -32,6 +32,7 @@ canvas{display:block;width:100%;touch-action:none;-webkit-touch-callout:none;use
 #midiState{display:flex;align-items:center;gap:9px;font-size:15px}
 #midiState i{width:10px;height:10px;border-radius:50%;background:#8b7f78;flex:none}#midiState.on i{background:#6fd08c}
 #board button{background:transparent;color:inherit;border-color:#7a6a60}#board button:hover{border-color:#fff}
+#openApp{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;background:#f7efe6;color:#22180f;font-weight:700;text-decoration:none}
 #board button.main{background:var(--brass);border-color:var(--brass);color:#22180f}
 .mid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:end;padding-block:clamp(20px,4vw,48px) 30px}
 .mid h1{font:800 clamp(40px,6.4vw,76px)/1.05 "Nanum Myeongjo","AppleMyungjo",serif;color:var(--brass)}
@@ -47,7 +48,7 @@ canvas{display:block;width:100%;touch-action:none;-webkit-touch-callout:none;use
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="connect">MIDI 건반 연결</button><button id="openSet">설정</button></div></div>
   <div class="mid"><div><h1>찰스 피아노</h1>
    <p>건반을 직접 누르면서 배우는 피아노 기초 레슨과 연습 게임이에요. 틀린 자리는 앱이 찾아서 그 마디만 다시 시켜 줍니다.</p>
-   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="main" id="cont">시작하기</button><button id="left">왼손·낮은음자리 집중 연습</button></div></div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="main" id="cont">시작하기</button><a id="openApp" hidden>MIDIWeb 앱으로 열기</a><button id="left">왼손·낮은음자리 집중 연습</button></div></div>
    <div id="read"><b id="chordBig" aria-live="polite">&nbsp;</b><span id="chordSub">건반을 눌러 보세요. 코드 이름이 여기 나와요.</span></div></div>
  </div>
  <div class="felt"></div><canvas id="homeKeys" aria-label="연주할 수 있는 건반"></canvas>
@@ -91,7 +92,7 @@ canvas{display:block;width:100%;touch-action:none;-webkit-touch-callout:none;use
 <section id="hanon"><div class="wrap"><div class="hd"><div><h2>하농 교실</h2><p>1번부터 20번까지예요. 악보는 읽기 쉽게 16분음표를 8분음표로 적었고, 빠르기는 원본 기준 ♩=60에서 108이 목표입니다. 다 치면 어느 손가락이 약한지 알려 줘요.</p></div><button id="hToday"></button></div><div id="hanonList"></div></div></section>
 <section id="games"><div class="wrap"><h2>연습 게임</h2><div id="gameList"></div></div></section>
 <section id="help" class="wrap">
- <div><h3>건반 연결</h3><p>맥이나 PC에서는 크롬이나 엣지로 열고 ‘MIDI 건반 연결’을 눌러 허용하세요. 아이패드는 사파리 대신 무료 앱 MIDIWeb Browser에서 이 페이지 주소를 열어야 건반이 연결돼요.</p></div>
+ <div><h3>건반 연결</h3><p>맥이나 PC에서는 크롬이나 엣지로 열고 ‘MIDI 건반 연결’을 눌러 허용하세요. 아이패드는 무료 앱 MIDIWeb Browser를 설치한 뒤 첫 화면의 ‘MIDIWeb 앱으로 열기’를 누르세요.</p></div>
  <div><h3>건반 없이 칠 때</h3><p>화면 건반을 누르거나 컴퓨터 자판을 쓰세요. A S D F G H J K 가 가운데 도부터의 흰 건반, W E T Y U 가 검은 건반, Z X C V B N M 이 왼손 낮은 도부터예요.</p></div>
  <div><h3>신시사이저 소리로 칠 때</h3><p>MODX7처럼 자체 소리가 나는 건반이면 설정에서 ‘내가 치는 소리를 앱에서 내기’를 끄세요. 소리가 두 번 겹치지 않아요.</p></div>
 </section>
@@ -312,7 +313,7 @@ function bind(){if(!access)return;const every=[];access.inputs.forEach(i=>every.
  $('midiState').classList.toggle('on',pick.length>0);$('midiState').lastElementChild.textContent=pick.length?[...new Set(pick.map(i=>i.name))].join(', ')+' 연결됨':'건반이 보이지 않아요. USB와 전원을 확인해 주세요';
  $('connect').hidden=pick.length>0;$('sIn').replaceChildren(new Option('연결된 건반 모두',''),...good.map(i=>new Option(i.name,i.id)));$('sIn').value=good.some(i=>i.id==S.set.input)?S.set.input:'';
  if(!pick.length)allOff()}
-async function connect(){audio();if(!navigator.requestMIDIAccess){box('이 브라우저는 MIDI를 지원하지 않아요',navigator.maxTouchPoints>1?'<p>아이패드의 사파리와 크롬은 MIDI를 막아 두었어요. 앱스토어의 무료 앱 <b>MIDIWeb Browser</b>에서 이 페이지 주소를 열면 건반을 연결할 수 있습니다. 여기서는 화면 건반으로 칠 수 있어요.</p>':'<p>크롬이나 엣지에서 이 페이지를 열어 주세요. 사파리에서는 화면 건반으로만 칠 수 있어요.</p>',[['확인']]);return}
+async function connect(){audio();if(!navigator.requestMIDIAccess){box('이 브라우저는 MIDI를 지원하지 않아요',navigator.maxTouchPoints>1?'<p>아이패드의 사파리와 크롬은 MIDI를 막아 두었어요. 무료 앱 MIDIWeb Browser에서 열면 건반을 연결할 수 있습니다.</p><p>앱이 있으면 첫 화면의 <b>MIDIWeb 앱으로 열기</b>를 누르세요. 없으면 <a href="https://apps.apple.com/app/midiweb-browser/id6757226617">앱스토어에서 설치</a>해 주세요.</p>':'<p>크롬이나 엣지에서 이 페이지를 열어 주세요. 사파리에서는 화면 건반으로만 칠 수 있어요.</p>',[['확인']]);return}
  try{access=await navigator.requestMIDIAccess();access.onstatechange=bind;bind()}
  catch{box('MIDI 사용이 허용되지 않았어요','<p>주소창 왼쪽 아이콘을 눌러 MIDI를 ‘허용’으로 바꾼 뒤 새로고침해 주세요.</p>',[['확인']])}}
 navigator.permissions?.query({name:'midi'}).then(p=>{if(p.state=='granted'&&navigator.requestMIDIAccess)navigator.requestMIDIAccess().then(a=>{access=a;a.onstatechange=bind;bind()}).catch(()=>{})}).catch(()=>{});
@@ -536,7 +537,10 @@ function home(){const ds=S.days,today=Math.floor((ds[day()]||0)/60),done=Object.
  $('left').onclick=()=>runSteps([['낮은음자리 읽기 1분',()=>openGame('read',rl)],[g.t,()=>openLesson(g.id)],[`하농 ${hn.slice(1)}번 왼손만`,()=>openLesson(hn,'L')],['낮은음자리 읽기 1분',()=>openGame('read',rl)]]);
  $('gameList').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div><h3>${g.t}</h3><p>${g.d}</p><div class="row"><select id="lv-${k}" aria-label="${g.t} 단계">${g.lv.map((l,i)=>`<option value="${i}">${l[0]}</option>`).join('')}</select><button data-g="${k}">시작</button></div><small>${g.lv.map((l,i)=>S.best[bk(k,i)]?`${l[0]}: 최고 ${S.best[bk(k,i)]}`:'').filter(Boolean).join(' / ')||'아직 기록이 없어요'}</small></div>`).join('')}
 $('unitList').onclick=$('hanonList').onclick=e=>{const b=e.target.closest('[data-id]');if(b){steps=[];openLesson(b.dataset.id)}};$('gameList').onclick=e=>{const k=e.target.dataset.g;if(k)steps=[];if(k)openGame(k,+$('lv-'+k).value)};
-$('connect').onclick=connect;$('openSet').onclick=()=>{const s=S.set;$('sSound').checked=s.sound;$('sVol').value=s.vol;$('sName').value=s.name;$('sFing').checked=s.fing;$('sLat').value=s.lat;$('sLatO').textContent=s.lat+'ms';$('sGoal').value=s.goal;$('reset').textContent='연습 기록 지우기';$('setD').showModal()};
+$('connect').onclick=connect;
+/* 아이패드·아이폰 사파리: MIDI가 되는 앱으로 넘기기 */
+const appURL='midiweb://open-url?url='+encodeURIComponent(location.origin+location.pathname);$('openApp').href=appURL;
+const needApp=()=>{const n=!navigator.requestMIDIAccess&&navigator.maxTouchPoints>1&&/Mac|iPad|iPhone/.test(navigator.userAgent)&&location.protocol=='https:';$('openApp').hidden=!n;return n};needApp();addEventListener('load',()=>{needApp();setTimeout(needApp,1500)});$('openSet').onclick=()=>{const s=S.set;$('sSound').checked=s.sound;$('sVol').value=s.vol;$('sName').value=s.name;$('sFing').checked=s.fing;$('sLat').value=s.lat;$('sLatO').textContent=s.lat+'ms';$('sGoal').value=s.goal;$('reset').textContent='연습 기록 지우기';$('setD').showModal()};
 $('setD').oninput=()=>{Object.assign(S.set,{sound:$('sSound').checked,vol:+$('sVol').value,name:$('sName').value,fing:$('sFing').checked,lat:+$('sLat').value,goal:+$('sGoal').value,input:$('sIn').value});$('sLatO').textContent=S.set.lat+'ms';setVol();bind();save()};
 $('setClose').onclick=()=>{$('setD').close();home()};$('reset').onclick=e=>{if(e.target.textContent!='정말 지울까요?'){e.target.textContent='정말 지울까요?';return}S.stars={};S.best={};S.notes={};S.days={};save();$('setD').close();home()};
 addEventListener('pagehide',save);home();requestAnimationFrame(frame);
