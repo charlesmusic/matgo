@@ -65,6 +65,7 @@ canvas{display:block;width:100%;touch-action:none;-webkit-touch-callout:none;use
 .unit li button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:13px 10px;background:none}
 .unit li:last-child button{border-bottom:0}.unit li button:hover{background:var(--soft)}
 .unit li.next button{background:#fbe9ec}
+.unit li button.cur,#hanonList button.cur{box-shadow:inset 0 0 0 2px var(--felt)}#hanonList button.cur{box-shadow:inset 0 0 0 2px var(--brass)}.unit li button.cur small::after{content:' · 방금 하던 레슨';color:var(--felt);font-weight:700}
 .unit li small{display:block;font-weight:400;color:var(--mute);font-size:14px}
 .hands{font-size:14px;color:var(--mute);white-space:nowrap}
 .stars{display:inline-flex;gap:2px}.stars svg{width:20px;height:20px;fill:#e2dcd8}.stars svg.f{fill:#dc9a1e}
@@ -445,7 +446,7 @@ const act=n=>!G.L.both||G.hand=='B'||n.hand==G.hand;
 const bpm=()=>G.L.bpm*G.rate/100;
 let sayT=0;const say=(t,c='#fff')=>{$('say').textContent=t;$('say').style.color=c;sayT=performance.now()};
 const getL=id=>id[0]=='h'?hanonL(id.slice(1)-1,hLen,hRh):LESSONS.find(l=>l.id==id);
-function openLesson(id,hand){G.L=getL(id);for(const x of document.querySelectorAll('.hOnly'))x.hidden=!G.L.hanon;$('hLen').value=hLen;$('hRh').value=hRh;G.hand=hand||'B';G.mode=id=='b1'?'time':'wait';G.rate=id=='b1'?90:70;const L=G.L;$('playTitle').textContent=L.t;$('handSeg').hidden=!L.both;$('metro').checked=true;$('loop').checked=$('ladder').checked=false;$('sheet').checked=!!L.sheet;sheet();$('tempo').max=L.hanon?180:120;bars();$('tempo').value=G.rate;show('play');stop();
+function openLesson(id,hand){S.last=id;save();G.L=getL(id);for(const x of document.querySelectorAll('.hOnly'))x.hidden=!G.L.hanon;$('hLen').value=hLen;$('hRh').value=hRh;G.hand=hand||'B';G.mode=id=='b1'?'time':'wait';G.rate=id=='b1'?90:70;const L=G.L;$('playTitle').textContent=L.t;$('handSeg').hidden=!L.both;$('metro').checked=true;$('loop').checked=$('ladder').checked=false;$('sheet').checked=!!L.sheet;sheet();$('tempo').max=L.hanon?180:120;bars();$('tempo').value=G.rate;show('play');stop();
  box(L.t,`<p class="mute">${L.s}</p><ul>${L.tip.map(t=>`<li>${t}</li>`).join('')}</ul>`,[['연습 시작',()=>start(),1],['먼저 들어보기',()=>listen()],['둘러보기']])}
 const sheet=()=>$('play').classList.toggle('sheet',$('sheet').checked);$('sheet').onchange=()=>{sheet();stop()};
 const bars=()=>{const n=G.L.bars;for(const s of['from','to'])$(s).replaceChildren(...Array.from({length:n},(_,i)=>new Option(i+1,i)));$('from').value=0;$('to').value=n-1};
@@ -528,7 +529,7 @@ const Q={},bk=(k,i)=>k+(GAMES[k].lv[i][2]??i);
 const nw=(c,st)=>{const a=S.notes?.[c+st];return a?1+Math.min(5,a.b*1.5+Math.max(0,a.ms-1200)/600):2.2},pick=a=>{const w=a.map(x=>nw(x.c,x.st));let z=Math.random()*w.reduce((p,q)=>p+q,0);for(let i=0;i<a.length;i++)if((z-=w[i])<=0)return a[i];return a.at(-1)};
 const seq=(c,a,b)=>Array.from({length:b-a+1},(_,i)=>({c,st:a+i}));
 function gInfo(){$('gInfo').innerHTML=`<span>맞힘 <b>${Q.ok}</b></span><span>연속 <b>${Q.run}</b></span>`+(Q.k=='ear'?`<span>문제 <b>${Math.min(10,Q.n)}/10</b></span>`:'')}
-function openGame(k,lv){audio();Object.assign(Q,{k,lv,ok:0,no:0,run:0,n:0,end:k=='ear'?0:performance.now()+60000,on:true,last:null,wait:0});$('gTitle').textContent=GAMES[k].t+' · '+GAMES[k].lv[lv][0];show('game');$('gStaff').hidden=k!='read';$('gBig').hidden=k=='read';$('gReplay').hidden=k!='ear';$('gTime').hidden=k=='ear';gSay('');next()}
+function openGame(k,lv){S.last='game-'+k;save();audio();Object.assign(Q,{k,lv,ok:0,no:0,run:0,n:0,end:k=='ear'?0:performance.now()+60000,on:true,last:null,wait:0});$('gTitle').textContent=GAMES[k].t+' · '+GAMES[k].lv[lv][0];show('game');$('gStaff').hidden=k!='read';$('gBig').hidden=k=='read';$('gReplay').hidden=k!='ear';$('gTime').hidden=k=='ear';gSay('');next()}
 const gSay=(t,c='')=>{$('gSay').textContent=t;$('gSay').className=c},rnd=a=>a[Math.floor(Math.random()*a.length)];
 function next(){if(!Q.on)return;const o=GAMES[Q.k].lv[Q.lv][1];Q.n++;Q.shown=performance.now();Q.hint=0;Q.missed=0;Q.bad={};Q.wait=0;
  if(Q.k=='ear'&&Q.n>10){gEnd();return}
@@ -556,17 +557,20 @@ $('gBack').onclick=()=>show('home');
 
 /* ══════ 화면 ══════ */
 function box(t,html,acts){$('dTitle').textContent=t;$('dBody').innerHTML=html;$('dActs').replaceChildren(...acts.map(([n,f,m])=>{const b=document.createElement('button');b.textContent=n;if(m)b.className='main';b.onclick=()=>{$('dlg').close();f?.()};return b}));if(!$('dlg').open)$('dlg').showModal()}
-function show(s){if(screen=='play')stop();if(s!='game')Q.on=false;hushAuto();screen=s;for(const x of['home','play','game'])$(x).hidden=x!=s;scrollTo(0,0);if(s=='home')home()}
+function show(s){if(screen=='play')stop();if(s!='game')Q.on=false;hushAuto();screen=s;for(const x of['home','play','game'])$(x).hidden=x!=s;scrollTo(0,0);if(s=='home'){home();lastEl()?.scrollIntoView({block:'center',behavior:'instant'})}}
+const lastEl=()=>{const l=S.last||'';return document.querySelector(l.startsWith('game-')?`[data-g="${l.slice(5)}"]`:`[data-id="${l}"]`)};
 function home(){const ds=S.days,today=Math.floor((ds[day()]||0)/60),done=Object.values(S.stars).reduce((a,b)=>a+b,0);let str=0;for(let i=(ds[day()]||0)>=60?0:-1;(ds[day(i)]||0)>=60;i--)str++;
  $('stats').innerHTML=[[`${today}분`,`오늘 연습 · 목표 ${S.set.goal}분`],[`${str}일`,'이어서 연습한 날'],[`${done}/${(LESSONS.length+20)*3}`,'모은 별']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
  const nx=LESSONS.find(l=>!S.stars[l.id])||LESSONS.find(l=>S.stars[l.id]<3)||LESSONS.at(-1);$('cont').textContent=(done?'이어서: ':'첫 레슨: ')+nx.t;$('cont').onclick=()=>{steps=[];openLesson(nx.id)};
+ const ll=S.last&&!S.last.startsWith('game-')&&(S.stars[S.last]||0)<2?getL(S.last):null;if(ll){$('cont').textContent='하던 레슨: '+ll.t;$('cont').onclick=()=>{steps=[];openLesson(ll.id)}}
  $('unitList').innerHTML=UNITS.map(u=>`<div class="unit"><div><h3>${u.t}</h3><p>${u.d}</p></div><ul>${u.l.map(l=>`<li class="${l==nx?'next':''}"><button data-id="${l.id}"><span>${l.t}<small>${l.s}</small></span><span class="hands">${l.both?'양손':l.R?'오른손':'왼손'}</span>${stars(S.stars[l.id]||0)}</button></li>`).join('')}</ul></div>`).join('');
  $('hanonList').innerHTML=HF.map((f,i)=>{const id='h'+(i+1),b=S.best['t'+id],lb=S.best['t'+id+'L'];return`<button data-id="${id}" aria-label="하농 ${i+1}번 ${f}"><b>${i+1}</b>${f}<span class="ft">${stars(S.stars[id]||0)}<span>${b?'♩='+b:lb?'왼손 ♩='+lb:''}</span></span></button>`}).join('');
  let c=HF.findIndex((_,i)=>(S.stars['h'+(i+1)]||0)<2);if(c<0)c=new Date().getDate()%20;const a0=Math.max(0,Math.min(17,c-2)),q=[0,1,2].map(i=>'h'+(a0+i+1));$('hToday').textContent=`오늘의 하농: ${q.map(x=>x.slice(1)).join(' · ')}번 이어 치기`;$('hToday').onclick=()=>runSteps(q.map(x=>['하농 '+x.slice(1)+'번',()=>openLesson(x)]));
  const g=UNITS[1].l.find(l=>(S.stars[l.id]||0)<2)||UNITS[1].l[new Date().getDate()%10],hn=q.at(-1),rl=S.stars.g2&&S.stars.g3?(S.best.read3>=25?3:2):0;
  $('left').onclick=()=>runSteps([['낮은음자리 읽기 1분',()=>openGame('read',rl)],[g.t,()=>openLesson(g.id)],[`하농 ${hn.slice(1)}번 왼손만`,()=>openLesson(hn,'L')],['낮은음자리 읽기 1분',()=>openGame('read',rl)]]);
- $('gameList').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div><h3>${g.t}</h3><p>${g.d}</p><div class="row"><select id="lv-${k}" aria-label="${g.t} 단계">${g.lv.map((l,i)=>`<option value="${i}">${l[0]}</option>`).join('')}</select><button data-g="${k}">시작</button></div><small>${g.lv.map((l,i)=>S.best[bk(k,i)]?`${l[0]}: 최고 ${S.best[bk(k,i)]}`:'').filter(Boolean).join(' / ')||'아직 기록이 없어요'}</small></div>`).join('')}
-$('unitList').onclick=$('hanonList').onclick=e=>{const b=e.target.closest('[data-id]');if(b){steps=[];openLesson(b.dataset.id)}};$('gameList').onclick=e=>{const k=e.target.dataset.g;if(k)steps=[];if(k)openGame(k,+$('lv-'+k).value)};
+ $('gameList').innerHTML=Object.entries(GAMES).map(([k,g])=>`<div><h3>${g.t}</h3><p>${g.d}</p><div class="row"><select id="lv-${k}" aria-label="${g.t} 단계">${g.lv.map((l,i)=>`<option value="${i}" ${S.glv?.[k]==i?'selected':''}>${l[0]}</option>`).join('')}</select><button data-g="${k}">시작</button></div><small>${g.lv.map((l,i)=>S.best[bk(k,i)]?`${l[0]}: 최고 ${S.best[bk(k,i)]}`:'').filter(Boolean).join(' / ')||'아직 기록이 없어요'}</small></div>`).join('')
+ lastEl()?.classList.add('cur')}
+$('unitList').onclick=$('hanonList').onclick=e=>{const b=e.target.closest('[data-id]');if(b){steps=[];openLesson(b.dataset.id)}};$('gameList').onclick=e=>{const k=e.target.dataset.g;if(k){steps=[];(S.glv??={})[k]=+$('lv-'+k).value}if(k)openGame(k,+$('lv-'+k).value)};
 $('connect').onclick=connect;
 /* 앱 설치와 오프라인 */
 let inst=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('install').hidden=false});addEventListener('appinstalled',()=>{$('install').hidden=true});
